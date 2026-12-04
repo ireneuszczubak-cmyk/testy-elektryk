@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test ELE.02: Silnik prądu stałego</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:#F4F1EA;color:#14213D;line-height:1.45}
+.wrap{max-width:640px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:24px;margin:8px 0 4px}
+.sub{color:#4A5468;font-size:15px;margin:0 0 20px}
+.card{background:#fff;border-radius:14px;padding:20px;box-shadow:0 1px 3px rgba(20,33,61,.12);border-top:6px solid #F2A541}
+label.f{display:block;font-weight:600;margin:0 0 6px}
+input[type=text]{width:100%;font-size:17px;padding:12px;border:2px solid #D9D3C4;border-radius:10px}
+button{font:inherit;cursor:pointer}
+.btn{display:block;width:100%;margin-top:16px;padding:14px;font-size:17px;font-weight:700;border:0;border-radius:12px;background:#14213D;color:#fff}
+.btn:disabled{background:#B8C0D0}
+.btn.sec{background:#fff;color:#14213D;border:2px solid #14213D}
+.prog{height:8px;background:#E3DED2;border-radius:4px;overflow:hidden;margin-bottom:8px}
+.prog div{height:100%;background:#F2A541;width:0}
+.count{font-size:14px;color:#4A5468;margin-bottom:12px}
+.q{font-size:19px;font-weight:700;margin:0 0 16px}
+.opt{display:block;width:100%;text-align:left;margin:0 0 10px;padding:14px;font-size:16px;border:2px solid #D9D3C4;border-radius:12px;background:#FBF9F4;color:#14213D}
+.opt.sel{border-color:#2B6CB0;background:#E3EAF3}
+.opt.ok{border-color:#1F6B3A;background:#E3F2E8}
+.opt.bad{border-color:#9B2C1F;background:#F8E4E1}
+.expl{margin-top:8px;padding:12px;border-left:5px solid #2B6CB0;background:#E3EAF3;border-radius:6px;font-size:15px}
+.score{font-size:44px;font-weight:800;margin:8px 0}
+.grade{font-size:20px;font-weight:700}
+.meta{color:#4A5468;font-size:14px}
+.rev{margin-top:20px}
+.rev .item{border-top:1px solid #E3DED2;padding:12px 0;font-size:15px}
+.rev .item b{display:block;margin-bottom:4px}
+.good{color:#1F6B3A;font-weight:700}.wrong{color:#9B2C1F;font-weight:700}
+.hidden{display:none}
+.warn{position:fixed;left:12px;right:12px;top:12px;z-index:9;background:#9B2C1F;color:#fff;padding:14px 16px;border-radius:12px;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.exits{margin:12px 0 4px;padding:12px;border-radius:10px;font-weight:700}
+.exits.z{background:#E3F2E8;color:#1F6B3A}.exits.nz{background:#F8E4E1;color:#9B2C1F}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>ELE.02 – Silnik prądu stałego</h1>
+<p class="sub">Test jednokrotnego wyboru · 24 pytania · budowa i zasada działania</p>
+
+<div id="start" class="card">
+<label class="f" for="name">Imię i nazwisko</label>
+<input id="name" type="text" autocomplete="name" placeholder="np. Jan Kowalski">
+<p class="meta">Każde pytanie ma jedną poprawną odpowiedź. Po zaznaczeniu odpowiedzi przejdź dalej przyciskiem „Dalej”. Na końcu zobaczysz wynik — pokaż go nauczycielowi.</p>
+<p class="meta"><b>Uwaga:</b> podczas testu nie wychodź z tej strony. Każde przełączenie na inną aplikację, kartę lub ekran główny jest liczone i widoczne w wyniku.</p>
+<p id="conn" class="meta"></p>
+<div id="sesbox" class="hidden"><label class="f" for="sesin">Kod sesji z ekranu nauczyciela</label><input id="sesin" type="text" autocapitalize="characters" autocomplete="off" maxlength="12" placeholder="np. K7Q2M8XAB3"></div>
+<button id="go" class="btn" disabled>Rozpocznij test</button>
+</div>
+
+<div id="quiz" class="card hidden">
+<div class="prog"><div id="bar"></div></div>
+<div class="count" id="count"></div>
+<p class="q" id="qtext"></p>
+<div id="opts"></div>
+<button id="next" class="btn" disabled>Dalej</button>
+</div>
+
+<div id="result" class="card hidden">
+<div class="meta" id="who"></div>
+<div class="score" id="score"></div>
+<div class="grade" id="grade"></div>
+<div class="exits" id="exits"></div>
+<div class="meta" id="extra"></div>
+<div id="sent" class="exits hidden"></div>
+<button id="resend" class="btn sec hidden">Wyślij wynik ponownie</button>
+<button id="again" class="btn sec">Rozwiąż ponownie</button>
+<div class="rev" id="review"></div>
+</div>
+</div>
+<div id="warn" class="warn hidden"></div>
+
+<script>
+var Q=[
+[
+"Komutator w silniku prądu stałego służy do",
+[
+"zmiany kierunku prądu w zezwojach twornika.",
+"płynnej regulacji prędkości obrotowej.",
+"wytwarzania głównego strumienia magnetycznego.",
+"ograniczania prądu rozruchowego."
+],
+"Komutator zmienia kierunek prądu w zezwojach w strefie neutralnej, dzięki czemu moment ma stały kierunek."
+],
+[
+"Szczotki w maszynach prądu stałego wykonuje się najczęściej z",
+[
+"grafitu lub elektrografitu.",
+"litej miedzi.",
+"stali krzemowej.",
+"aluminium."
+],
+"Grafit dobrze przewodzi, jest samosmarujący i ściera się zamiast komutatora."
+],
+[
+"Rdzeń twornika wykonuje się z izolowanych blach stalowych w celu",
+[
+"ograniczenia strat od prądów wirowych.",
+"zmniejszenia masy wirnika.",
+"zwiększenia rezystancji uzwojenia.",
+"poprawy chłodzenia szczotek."
+],
+"Strumień w wirniku się zmienia; izolowane blachy ograniczają prądy wirowe."
+],
+[
+"Bieguny pomocnicze (komutacyjne) stosuje się w celu",
+[
+"ograniczenia iskrzenia szczotek.",
+"zwiększenia strumienia głównego.",
+"zmiany kierunku obrotów.",
+"regulacji prędkości obrotowej."
+],
+"Bieguny komutacyjne poprawiają komutację i ograniczają iskrzenie pod szczotkami."
+],
+[
+"Zaciski oznaczone E1–E2 należą do uzwojenia",
+[
+"wzbudzenia bocznikowego.",
+"twornika.",
+"wzbudzenia szeregowego.",
+"biegunów komutacyjnych."
+],
+"E1–E2 to uzwojenie bocznikowe (A – twornik, D – szeregowe, F – obce)."
+],
+[
+"Zaciski oznaczone D1–D2 należą do uzwojenia",
+[
+"wzbudzenia szeregowego.",
+"wzbudzenia bocznikowego.",
+"twornika.",
+"kompensacyjnego."
+],
+"D1–D2 to uzwojenie wzbudzenia szeregowego."
+],
+[
+"Kierunek siły działającej na przewód z prądem w polu magnetycznym wyznacza się za pomocą",
+[
+"reguły lewej dłoni.",
+"reguły prawej dłoni.",
+"prawa Ohma.",
+"I prawa Kirchhoffa."
+],
+"Reguła lewej dłoni: pole w dłoń, palce – prąd, kciuk – siła."
+],
+[
+"Moment elektromagnetyczny silnika prądu stałego jest proporcjonalny do",
+[
+"iloczynu strumienia magnetycznego i prądu twornika.",
+"kwadratu napięcia zasilania.",
+"prędkości obrotowej.",
+"rezystancji uzwojenia twornika."
+],
+"M = k·Φ·I – moment zależy od strumienia i prądu twornika."
+],
+[
+"Duży prąd w chwili załączenia silnika wynika z",
+[
+"braku SEM rotacji przy nieruchomym wirniku.",
+"dużej rezystancji uzwojenia twornika.",
+"nasycenia obwodu magnetycznego.",
+"iskrzenia na komutatorze."
+],
+"Przy n = 0 nie ma SEM rotacji, więc prąd ogranicza tylko mała rezystancja twornika."
+],
+[
+"Silnik o napięciu 220 V i rezystancji twornika 0,4 Ω załączony bez rozrusznika pobierze w pierwszej chwili prąd",
+[
+"550 A",
+"88 A",
+"220 A",
+"55 A"
+],
+"I = U / R = 220 / 0,4 = 550 A."
+],
+[
+"Silnik zasilany napięciem 220 V pobiera prąd twornika 50 A, rezystancja twornika wynosi 0,2 Ω. SEM rotacji wynosi",
+[
+"210 V",
+"230 V",
+"220 V",
+"10 V"
+],
+"E = U − I·R = 220 − 50·0,2 = 210 V."
+],
+[
+"Przed rozruchem silnika bocznikowego należy ustawić",
+[
+"rozrusznik na wartość maksymalną, regulator wzbudzenia na zero.",
+"rozrusznik na zero, regulator wzbudzenia na wartość maksymalną.",
+"rozrusznik i regulator wzbudzenia na wartości maksymalne.",
+"rozrusznik i regulator wzbudzenia na zero."
+],
+"Rozrusznik na maksimum ogranicza prąd, regulator wzbudzenia na zero daje pełny strumień i duży moment."
+],
+[
+"Prędkość obrotową silnika obcowzbudnego powyżej znamionowej można uzyskać przez",
+[
+"zmniejszenie prądu wzbudzenia (osłabienie strumienia).",
+"włączenie rezystora w obwód twornika.",
+"zmniejszenie napięcia twornika.",
+"zwiększenie prądu wzbudzenia."
+],
+"n ~ 1/Φ – osłabienie pola zwiększa prędkość ponad znamionową."
+],
+[
+"Którego silnika nie wolno uruchamiać bez obciążenia?",
+[
+"Szeregowego.",
+"Bocznikowego.",
+"Obcowzbudnego.",
+"Z magnesami trwałymi."
+],
+"Silnik szeregowy bez obciążenia ma mały strumień i rozbiega się."
+],
+[
+"Przerwa w obwodzie wzbudzenia nieobciążonego silnika bocznikowego spowoduje",
+[
+"niebezpieczny wzrost prędkości (rozbieganie).",
+"natychmiastowe zatrzymanie silnika.",
+"zmianę kierunku obrotów.",
+"spadek prądu twornika do zera."
+],
+"Strumień spada do szczątkowego, a n ~ 1/Φ – silnik się rozbiega."
+],
+[
+"Aby zmienić kierunek obrotów silnika bocznikowego, należy",
+[
+"zamienić końce uzwojenia twornika.",
+"zamienić przewody zasilające na zaciskach silnika.",
+"zamienić jednocześnie końce twornika i wzbudzenia.",
+"zmniejszyć napięcie zasilania."
+],
+"Zmienia się prąd tylko w jednym uzwojeniu – zwykle twornika. Zamiana zasilania zmienia oba i nie odwraca obrotów."
+],
+[
+"Charakterystyka mechaniczna n = f(M) silnika szeregowego jest",
+[
+"miękka.",
+"sztywna.",
+"idealnie sztywna.",
+"rosnąca."
+],
+"Prędkość silnika szeregowego silnie maleje ze wzrostem obciążenia – charakterystyka miękka."
+],
+[
+"Klasyczny rozrusznik samochodowy to silnik prądu stałego",
+[
+"szeregowy.",
+"bocznikowy.",
+"obcowzbudny.",
+"indukcyjny klatkowy."
+],
+"Silnik szeregowy daje bardzo duży moment rozruchowy."
+],
+[
+"Moc znamionowa podana na tabliczce silnika to",
+[
+"moc mechaniczna oddawana na wale.",
+"moc pobierana z sieci.",
+"moc strat w uzwojeniach.",
+"moc obwodu wzbudzenia."
+],
+"Moc znamionowa silnika to moc mechaniczna na wale."
+],
+[
+"Silnik pobiera z sieci 10 kW i oddaje na wale 8,5 kW. Jego sprawność wynosi",
+[
+"85 %",
+"80 %",
+"90 %",
+"117 %"
+],
+"η = P2 / P1 = 8,5 / 10 = 0,85 = 85 %."
+],
+[
+"Przy pomiarze rezystancji uzwojeń silnika bocznikowego największą rezystancję ma uzwojenie",
+[
+"wzbudzenia bocznikowego.",
+"twornika.",
+"biegunów komutacyjnych.",
+"kompensacyjne."
+],
+"Uzwojenie bocznikowe ma dużo zwojów cienkiego drutu – dużą rezystancję."
+],
+[
+"Silne iskrzenie szczotek może być spowodowane",
+[
+"zabrudzonym lub owalnym komutatorem.",
+"zbyt niską temperaturą otoczenia.",
+"zbyt dużą rezystancją izolacji.",
+"zbyt dużym przekrojem przewodów zasilających."
+],
+"Zabrudzony lub owalny komutator pogarsza styk szczotek i powoduje iskrzenie."
+],
+[
+"Do pomiaru rezystancji izolacji uzwojeń silnika służy",
+[
+"megaomomierz (induktor).",
+"mostek Thomsona.",
+"watomierz.",
+"amperomierz cęgowy."
+],
+"Rezystancję izolacji mierzy się megaomomierzem (induktorem)."
+],
+[
+"Hamowanie, przy którym silnik oddaje energię do sieci zasilającej, to hamowanie",
+[
+"odzyskowe.",
+"dynamiczne (oporowe).",
+"przeciwprądem.",
+"mechaniczne."
+],
+"Przy hamowaniu odzyskowym maszyna pracuje jako prądnica i oddaje energię do sieci."
+]
+];
+var order=[],cur=0,ans=[],sel=-1,name="",running=false,exits=0,away=0,leftAt=0,lastOut=0,attempt=0,t0=0;
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+var $=function(id){return document.getElementById(id)};
+function norm(n){return n.trim().replace(/\s+/g," ")}
+var SES=(new URLSearchParams((location.hash||"").replace(/^#/,""))).get("s")||(new URLSearchParams(location.search)).get("s")||"";if(!/^[A-Za-z0-9]{6,24}$/.test(SES))SES="";
+var lastResult=null;
+function connMsg(){$("conn").innerHTML=SES?'<span class="good">✓ Połączono z ekranem nauczyciela – wynik zostanie wysłany automatycznie.</span>':'<span class="wrong">Brak połączenia z nauczycielem – zeskanuj kod QR z ekranu w klasie albo wpisz kod sesji poniżej.</span>'}
+connMsg();if(!SES)$("sesbox").classList.remove("hidden");
+$("sesin").addEventListener("input",function(){var v=this.value.trim().toUpperCase();SES=/^[A-Z0-9]{10}$/.test(v)?v:"";connMsg()});
+function send(o){if(!SES)return Promise.resolve(false);o.n=name;o.a=attempt;o.ts=Date.now();
+return fetch("https://ntfy.sh/dc-"+SES,{method:"POST",body:JSON.stringify(o)}).then(function(r){return r.ok}).catch(function(){return false})}
+function sendResult(){var el=$("sent");el.className="exits";el.textContent="Wysyłanie wyniku…";$("resend").classList.add("hidden");
+if(!SES){el.className="exits nz";el.textContent="Wynik nie został wysłany (brak połączenia z nauczycielem). Pokaż ten ekran nauczycielowi.";return}
+send(lastResult).then(function(ok){el.className="exits "+(ok?"z":"nz");el.textContent=ok?"✓ Wynik wysłany do nauczyciela":"Nie udało się wysłać wyniku. Sprawdź internet i spróbuj ponownie.";if(!ok)$("resend").classList.remove("hidden")})}
+$("resend").onclick=sendResult;
+$("name").addEventListener("input",function(){$("go").disabled=norm(this.value).length<3});
+$("go").onclick=start;$("again").onclick=function(){$("result").classList.add("hidden");$("start").classList.remove("hidden");window.scrollTo(0,0)};
+function start(){name=norm($("name").value);running=true;exits=0;away=0;leftAt=0;attempt++;t0=Date.now();order=shuffle(Q.map(function(q,i){return{q:i,o:shuffle([0,1,2,3])}}));cur=0;ans=[];
+$("start").classList.add("hidden");$("quiz").classList.remove("hidden");send({t:"start"});show()}
+function show(){var it=order[cur],q=Q[it.q];sel=-1;$("next").disabled=true;
+$("next").textContent=cur==order.length-1?"Zakończ test":"Dalej";
+$("count").textContent="Pytanie "+(cur+1)+" z "+order.length;$("bar").style.width=(cur/order.length*100)+"%";
+$("qtext").textContent=q[0];var box=$("opts");box.innerHTML="";
+it.o.forEach(function(oi,k){var b=document.createElement("button");b.className="opt";b.textContent=String.fromCharCode(65+k)+". "+q[1][oi];
+b.onclick=function(){sel=oi;[].forEach.call(box.children,function(c){c.classList.remove("sel")});b.classList.add("sel");$("next").disabled=false};box.appendChild(b)});window.scrollTo(0,0)}
+$("next").onclick=function(){ans.push(sel);cur++;if(cur<order.length)show();else finish()};
+function finish(){running=false;$("warn").classList.add("hidden");var ok=0,html="";order.forEach(function(it,i){var q=Q[it.q],g=ans[i]===0;if(g)ok++;
+html+='<div class="item"><b>'+(i+1)+". "+q[0]+'</b>'+(g?'<span class="good">Dobrze:</span> '+q[1][0]:'<span class="wrong">Twoja odpowiedź:</span> '+q[1][ans[i]]+'<br><span class="good">Poprawna:</span> '+q[1][0])+(q[2]?'<div class="expl">'+q[2]+'</div>':'')+'</div>'});
+var n=order.length,p=Math.round(ok/n*100),gr=p>=91?"bardzo dobry (5)":p>=75?"dobry (4)":p>=50?"dostateczny (3)":p>=30?"dopuszczający (2)":"niedostateczny (1)";
+var d=new Date();$("who").textContent=name+" · "+d.toLocaleDateString("pl-PL")+" "+d.toLocaleTimeString("pl-PL",{hour:"2-digit",minute:"2-digit"});
+$("score").textContent=ok+" / "+n+" ("+p+"%)";$("grade").textContent="Ocena: "+gr;$("review").innerHTML="<h3>Twoje odpowiedzi</h3>"+html;
+var ex=$("exits");ex.className="exits "+(exits?"nz":"z");ex.textContent=exits?"Wyjścia z testu: "+exits+" (łącznie poza testem: "+Math.round(away/1000)+" s)":"Wyjścia z testu: 0";
+var mins=Math.floor((Date.now()-t0)/60000),secs=Math.round((Date.now()-t0)/1000)%60;$("extra").textContent="Podejście nr "+attempt+" · czas rozwiązywania: "+mins+" min "+secs+" s";
+var wrong=[];order.forEach(function(it,i){if(ans[i]!==0)wrong.push(it.q+1)});
+lastResult={t:"end",ok:ok,of:n,p:p,g:gr,e:exits,aw:Math.round(away/1000),d:Math.round((Date.now()-t0)/1000),w:wrong};sendResult();
+$("quiz").classList.add("hidden");$("result").classList.remove("hidden");window.scrollTo(0,0)}
+function out(){if(!running||leftAt)return;var n=Date.now();if(n-lastOut<1500)return;lastOut=n;leftAt=n;exits++;send({t:"exit",e:exits})}
+function back(){if(!running||!leftAt)return;away+=Date.now()-leftAt;leftAt=0;var w=$("warn");w.textContent="Wykryto wyjście z testu ("+exits+"). Zostanie to pokazane w wyniku.";w.classList.remove("hidden");clearTimeout(w._t);w._t=setTimeout(function(){w.classList.add("hidden")},4000)}
+document.addEventListener("visibilitychange",function(){if(document.hidden)out();else back()});
+window.addEventListener("blur",out);window.addEventListener("focus",back);
+window.addEventListener("pagehide",out);
+window.addEventListener("beforeunload",function(e){if(running){e.preventDefault();e.returnValue=""}});
+</script>
+</body>
+</html>
