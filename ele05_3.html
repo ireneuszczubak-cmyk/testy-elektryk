@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test ELE.05: Instalacje elektryczne – część 3</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:#F4F1EA;color:#14213D;line-height:1.45}
+.wrap{max-width:640px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:24px;margin:8px 0 4px}
+.sub{color:#4A5468;font-size:15px;margin:0 0 20px}
+.card{background:#fff;border-radius:14px;padding:20px;box-shadow:0 1px 3px rgba(20,33,61,.12);border-top:6px solid #F2A541}
+label.f{display:block;font-weight:600;margin:0 0 6px}
+input[type=text]{width:100%;font-size:17px;padding:12px;border:2px solid #D9D3C4;border-radius:10px}
+button{font:inherit;cursor:pointer}
+.btn{display:block;width:100%;margin-top:16px;padding:14px;font-size:17px;font-weight:700;border:0;border-radius:12px;background:#14213D;color:#fff}
+.btn:disabled{background:#B8C0D0}
+.btn.sec{background:#fff;color:#14213D;border:2px solid #14213D}
+.prog{height:8px;background:#E3DED2;border-radius:4px;overflow:hidden;margin-bottom:8px}
+.prog div{height:100%;background:#F2A541;width:0}
+.count{font-size:14px;color:#4A5468;margin-bottom:12px}
+.q{font-size:19px;font-weight:700;margin:0 0 16px}
+.opt{display:block;width:100%;text-align:left;margin:0 0 10px;padding:14px;font-size:16px;border:2px solid #D9D3C4;border-radius:12px;background:#FBF9F4;color:#14213D}
+.opt.sel{border-color:#2B6CB0;background:#E3EAF3}
+.opt.ok{border-color:#1F6B3A;background:#E3F2E8}
+.opt.bad{border-color:#9B2C1F;background:#F8E4E1}
+.expl{margin-top:8px;padding:12px;border-left:5px solid #2B6CB0;background:#E3EAF3;border-radius:6px;font-size:15px}
+.score{font-size:44px;font-weight:800;margin:8px 0}
+.grade{font-size:20px;font-weight:700}
+.meta{color:#4A5468;font-size:14px}
+.rev{margin-top:20px}
+.rev .item{border-top:1px solid #E3DED2;padding:12px 0;font-size:15px}
+.rev .item b{display:block;margin-bottom:4px}
+.good{color:#1F6B3A;font-weight:700}.wrong{color:#9B2C1F;font-weight:700}
+.hidden{display:none}
+.warn{position:fixed;left:12px;right:12px;top:12px;z-index:9;background:#9B2C1F;color:#fff;padding:14px 16px;border-radius:12px;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.exits{margin:12px 0 4px;padding:12px;border-radius:10px;font-weight:700}
+.exits.z{background:#E3F2E8;color:#1F6B3A}.exits.nz{background:#F8E4E1;color:#9B2C1F}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>ELE.05 – Instalacje elektryczne (cz. 3)</h1>
+<p class="sub">Test jednokrotnego wyboru · 40 pytań · z obliczeniami – przygotuj kalkulator</p>
+
+<div id="start" class="card">
+<label class="f" for="name">Imię i nazwisko</label>
+<input id="name" type="text" autocomplete="name" placeholder="np. Jan Kowalski">
+<p class="meta">Każde pytanie ma jedną poprawną odpowiedź. Po zaznaczeniu odpowiedzi przejdź dalej przyciskiem „Dalej”. Na końcu zobaczysz wynik — pokaż go nauczycielowi.</p>
+<p class="meta"><b>Uwaga:</b> podczas testu nie wychodź z tej strony. Każde przełączenie na inną aplikację, kartę lub ekran główny jest liczone i widoczne w wyniku.</p>
+<p id="conn" class="meta"></p>
+<button id="go" class="btn" disabled>Rozpocznij test</button>
+</div>
+
+<div id="quiz" class="card hidden">
+<div class="prog"><div id="bar"></div></div>
+<div class="count" id="count"></div>
+<p class="q" id="qtext"></p>
+<div id="opts"></div>
+<button id="next" class="btn" disabled>Dalej</button>
+</div>
+
+<div id="result" class="card hidden">
+<div class="meta" id="who"></div>
+<div class="score" id="score"></div>
+<div class="grade" id="grade"></div>
+<div class="exits" id="exits"></div>
+<div class="meta" id="extra"></div>
+<div id="sent" class="exits hidden"></div>
+<button id="resend" class="btn sec hidden">Wyślij wynik ponownie</button>
+<button id="again" class="btn sec">Rozwiąż ponownie</button>
+<div class="rev" id="review"></div>
+</div>
+</div>
+<div id="warn" class="warn hidden"></div>
+
+<script>
+var Q=[
+[
+"Obwody gniazd wtyczkowych o prądzie znamionowym nieprzekraczającym 32 A należy chronić wyłącznikiem RCD o znamionowym prądzie różnicowym",
+[
+"30 mA",
+"100 mA",
+"500 mA",
+"1 000 mA"
+],
+"Ochrona uzupełniająca wymaga RCD wysokoczułego: IΔn ≤ 30 mA."
+],
+[
+"Który wyłącznik nadprądowy należy zastosować dla trójfazowego silnika klatkowego: Pn = 11 kW, Un = 400 V, cos φ = 0,73, η = 80%?",
+[
+"S303 C32",
+"S303 C25",
+"S303 C20",
+"S303 C40"
+],
+"I = P/(√3·U·cosφ·η) = 11000/(1,732·400·0,73·0,8) ≈ 27,2 A → najbliższy większy: C32."
+],
+[
+"Aby ocenić stan przewodów wyrównawczych, między każdą dostępną częścią przewodzącą a najbliższym punktem głównego przewodu wyrównawczego należy zmierzyć",
+[
+"rezystancję przewodów",
+"natężenie prądu",
+"spadek napięcia",
+"pojemność doziemną"
+],
+"Sprawdza się ciągłość połączeń wyrównawczych – mierzy się rezystancję."
+],
+[
+"Prąd obciążenia przewodów fazowych IB = 21 A, obciążalność długotrwała Idd = 30 A. Który wyłącznik nadprądowy należy zastosować?",
+[
+"B25",
+"B20",
+"B16",
+"B10"
+],
+"Warunek IB ≤ In ≤ Idd: 21 A ≤ 25 A ≤ 30 A."
+],
+[
+"Jakie oznaczenia powinien mieć wyłącznik RCD chroniący obwód gniazd jednofazowych w pracowni z 15 zestawami komputerowymi?",
+[
+"40/2/030-A",
+"25/4/100-A",
+"63/4/300-A",
+"16/2/010-A"
+],
+"Obwód jednofazowy → 2 bieguny, ochrona uzupełniająca → 30 mA, zasilacze impulsowe → typ A."
+],
+[
+"Które z wymienionych uszkodzeń można wykryć podczas oględzin podtynkowej instalacji elektrycznej?",
+[
+"Uszkodzenia mechaniczne obudów i osłon urządzeń",
+"Przerwę w obwodzie przewodów ochronnych",
+"Pogorszenie stanu izolacji przewodów",
+"Przekroczenie czasu zadziałania RCD"
+],
+"Oględziny to ocena wzrokowa – pozostałe usterki wykrywa się pomiarami."
+],
+[
+"Jaką wielkość należy zmierzyć, aby ocenić skuteczność ochrony podstawowej w instalacji do 1 kV?",
+[
+"Rezystancję izolacji",
+"Rezystancję uziomu",
+"Napięcie krokowe",
+"Impedancję pętli zwarcia"
+],
+"Ochronę podstawową zapewnia izolacja części czynnych."
+],
+[
+"Którą z prac wolno wykonywać w instalacji sieci TN niewyłączonej spod napięcia?",
+[
+"Wymianę wkładek bezpiecznikowych",
+"Wymianę gniazd wtyczkowych",
+"Dokręcanie przewodów w zaciskach",
+"Pomiar rezystancji izolacji"
+],
+"Wkładki bezpiecznikowe są przystosowane do wymiany bez wyłączania napięcia."
+],
+[
+"W jakim przedziale powinien mieścić się zmierzony prąd zadziałania wyłącznika RCD typu AC, aby był sprawny?",
+[
+"Od 0,5 IΔn do 1,0 IΔn",
+"Od 0,3 IΔn do 1,0 IΔn",
+"Od 0,3 IΔn do 0,8 IΔn",
+"Od 0,5 IΔn do 1,2 IΔn"
+],
+"Wyłącznik typu AC musi zadziałać przy prądzie od 50% do 100% IΔn."
+],
+[
+"W instalacji z żarowym źródłem światła po kilku minutach pracy pojawia się miganie światła. Najbardziej prawdopodobną przyczyną jest",
+[
+"wypalenie styków w łączniku",
+"zawilgocona izolacja przewodów",
+"zwarcie przewodu fazowego z neutralnym",
+"zwarcie przewodu ochronnego z neutralnym"
+],
+"Nadpalone styki nagrzewają się i tracą kontakt – stąd chwilowe przerwy."
+],
+[
+"W rozdzielnicach głównych instalacji budynków mieszkalnych powinny być montowane ograniczniki przepięć klasy",
+[
+"B+C (T1+T2)",
+"A",
+"D",
+"C+D"
+],
+"Na wejściu instalacji stosuje się ograniczniki kombinowane B+C."
+],
+[
+"Przeglądy okresowe instalacji elektrycznej w budynkach mieszkalnych powinny odbywać się co najmniej raz na",
+[
+"5 lat",
+"1 rok",
+"3 lata",
+"4 lata"
+],
+"Prawo budowlane: kontrola stanu instalacji co najmniej raz na 5 lat."
+],
+[
+"Obwody gniazd 230 V w układzie TN-S chroni S301 B16. Zmierzone Zs: G1 = 2,55 Ω, G2 = 2,90 Ω, G3 = 2,66 Ω, G4 = 2,87 Ω. W którym obwodzie wynik jest negatywny? (warunek Zs·Ia ≤ U0)",
+[
+"G2",
+"G1",
+"G3",
+"G4"
+],
+"Ia = 5·16 = 80 A, Zs max = 230/80 = 2,875 Ω. Tylko G2 (2,90 Ω) przekracza tę wartość."
+],
+[
+"Najtrudniejsze warunki gaszenia łuku elektrycznego występują w obwodzie",
+[
+"indukcyjnym przy prądzie stałym",
+"rezystancyjnym przy prądzie stałym",
+"rezystancyjnym przy prądzie przemiennym",
+"indukcyjnym przy prądzie sinusoidalnym"
+],
+"Prąd stały nie przechodzi przez zero, a indukcyjność podtrzymuje łuk."
+],
+[
+"Aby zmierzyć rezystancję izolacji instalacji, należy wyłączyć zasilanie, zabezpieczyć przed załączeniem oraz",
+[
+"odłączyć odbiorniki",
+"uziemić instalację",
+"podłączyć odbiorniki",
+"odłączyć uziemienie"
+],
+"Odbiorniki zafałszowałyby wynik i mogłyby zostać uszkodzone napięciem probierczym."
+],
+[
+"Zmierzono prądy zadziałania dwóch wyłączników EFI-2 25/0,03: nr 1 – 35 mA, nr 2 – 25 mA. Ocena:",
+[
+"1 – niesprawny, 2 – sprawny",
+"1 – sprawny, 2 – niesprawny",
+"Oba sprawne",
+"Oba niesprawne"
+],
+"Dopuszczalny zakres 15–30 mA: 35 mA – za dużo, 25 mA – w normie."
+],
+[
+"Do zasilania obwodu SELV z sieci 230 V, 50 Hz należy zastosować",
+[
+"transformator bezpieczeństwa",
+"dzielnik napięcia",
+"falownik",
+"autotransformator"
+],
+"Źródło SELV musi zapewniać separację – np. transformator bezpieczeństwa."
+],
+[
+"Jakim przekrojem przewodu wykonuje się obwody gniazd wtyczkowych w podtynkowej instalacji mieszkaniowej?",
+[
+"2,5 mm²",
+"1 mm²",
+"1,5 mm²",
+"4 mm²"
+],
+"Obwody gniazd – przewody Cu 2,5 mm² (oświetlenie zwykle 1,5 mm²)."
+],
+[
+"Przy wymianie trójfazowego wyłącznika różnicowoprądowego trzeba pamiętać, że nie wolno do niego podłączyć przewodu",
+[
+"ochronnego PE",
+"fazowego L1",
+"fazowego L2",
+"neutralnego N"
+],
+"Przewód PE musi omijać RCD – inaczej wyłącznik nie wykryje prądu upływu."
+],
+[
+"Jaka jest maksymalna rezystancja uziomu RA dla wyłącznika RCD o IΔn = 30 mA przy dopuszczalnym napięciu dotykowym 50 V AC?",
+[
+"Około 1 660 Ω",
+"Około 830 Ω",
+"2 000 Ω",
+"4 000 Ω"
+],
+"RA ≤ UL/IΔn = 50 V / 0,03 A ≈ 1667 Ω."
+],
+[
+"Jaka może być maksymalna długość przewodu YDY 4×16 mm² zasilającego piec trójfazowy 55 kW, 400 V, przy ΔU = 3% i γ = 50 m/(Ω·mm²)? (ΔU% = 100·P·l / (U²·γ·S))",
+[
+"70 m",
+"23 m",
+"140 m",
+"209 m"
+],
+"l = ΔU%·U²·γ·S / (100·P) = 3·160000·50·16 / 5 500 000 ≈ 70 m."
+],
+[
+"Jakie oznaczenie powinien mieć wyłącznik chroniący przed porażeniem, przeciążeniem i zwarciem obwód gniazd uniwersalnych 230 V?",
+[
+"P 312 B-16-30-AC",
+"P 304 25-30-AC",
+"P 344 C-20-30-AC",
+"P 302 25-30-AC"
+],
+"Potrzebny wyłącznik różnicowonadprądowy (RCBO) jednofazowy: człon B16 + 30 mA."
+],
+[
+"Wskaż prawidłową kolejność przygotowania silnika do pomiaru rezystancji uzwojeń stojana.",
+[
+"Wyłączenie zasilania, zdjęcie pokrywy skrzynki zaciskowej, rozłączenie uzwojeń, pomiar",
+"Zdjęcie pokrywy, wyłączenie zasilania, rozłączenie uzwojeń, pomiar",
+"Rozłączenie uzwojeń, pomiar, zdjęcie pokrywy, wyłączenie zasilania",
+"Rozłączenie uzwojeń, zdjęcie pokrywy, pomiar, wyłączenie zasilania"
+],
+"Najpierw zawsze beznapięciowy stan, dopiero potem dostęp do zacisków."
+],
+[
+"Odbiornik jednofazowy: Sn = 4,6 kVA, Un = 230 V. Obciążalność przewodów: 1,5 mm² – 19 A, 2,5 mm² – 24 A, 4 mm² – 32 A. Jaki przekrój dobrać?",
+[
+"2,5 mm²",
+"1,5 mm²",
+"4,0 mm²",
+"6,0 mm²"
+],
+"I = 4600/230 = 20 A → wystarczy 2,5 mm² (24 A)."
+],
+[
+"Jakie napięcie probiercze stosuje się przy pomiarze rezystancji izolacji obwodów 230/400 V bez ochrony przeciwprzepięciowej?",
+[
+"500 V",
+"250 V",
+"750 V",
+"1 000 V"
+],
+"Dla obwodów do 500 V (poza SELV/PELV) napięcie pomiarowe wynosi 500 V DC."
+],
+[
+"Co oznacza klasa izolacji (np. B) na tabliczce znamionowej silnika?",
+[
+"Maksymalną dopuszczalną temperaturę pracy uzwojeń",
+"Minimalne napięcie zasilania",
+"Maksymalne napięcie zasilania",
+"Minimalną temperaturę pracy uzwojeń"
+],
+"Klasa izolacji określa dopuszczalną temperaturę (klasa B – 130 °C)."
+],
+[
+"W jakiej kolejności postępować po wyłączeniu napięcia przed konserwacją urządzenia przyłączonego na stałe?",
+[
+"Zabezpieczyć przed załączeniem, sprawdzić brak napięcia, uziemić i zewrzeć fazy",
+"Sprawdzić brak napięcia, uziemić i zewrzeć, zabezpieczyć przed załączeniem",
+"Sprawdzić brak napięcia, zabezpieczyć przed załączeniem, uziemić i zewrzeć",
+"Zabezpieczyć przed załączeniem, uziemić i zewrzeć, sprawdzić brak napięcia"
+],
+"Zasada: wyłącz → zabezpiecz → sprawdź brak napięcia → uziem i zewrzyj."
+],
+[
+"Oblicz rezystancję przewodu LgY 10 mm² o długości 1 km (ρCu = 1,72·10⁻⁸ Ω·m).",
+[
+"1,72 Ω",
+"17,2 Ω",
+"172 Ω",
+"1 720 Ω"
+],
+"R = ρ·l/S = 1,72·10⁻⁸ · 1000 / 10·10⁻⁶ = 1,72 Ω."
+],
+[
+"W instalacji jednofazowej 230 V, 50 Hz napięcie między przewodem fazowym a neutralnym nie powinno wynosić",
+[
+"więcej niż 253 V",
+"mniej niż 230 V",
+"więcej niż 243 V",
+"mniej niż 213 V"
+],
+"Dopuszczalna odchyłka ±10%: 230 V + 10% = 253 V."
+],
+[
+"Bezpieczna kolejność czynności przy lokalizacji uszkodzenia silnika jednofazowego z kondensatorem rozruchowym:",
+[
+"Odłączyć zasilanie, zdjąć pokrywę tabliczki, rozładować kondensator, oględziny i pomiary",
+"Rozładować kondensator, oględziny i pomiary, odłączyć zasilanie, zdjąć pokrywę",
+"Zdjąć pokrywę, rozładować kondensator, oględziny i pomiary, odłączyć zasilanie",
+"Oględziny i pomiary, odłączyć zasilanie, zdjąć pokrywę, rozładować kondensator"
+],
+"Najpierw brak zasilania, potem dostęp i rozładowanie kondensatora, na końcu pomiary."
+],
+[
+"Przed pomiarem rezystancji izolacji instalacji oświetleniowej należy wyłączyć zasilanie, zdemontować ograniczniki przepięć oraz",
+[
+"zamknąć łączniki i wykręcić źródła światła",
+"otworzyć łączniki i wkręcić źródła światła",
+"zamknąć łączniki i wkręcić źródła światła",
+"otworzyć łączniki i wykręcić źródła światła"
+],
+"Zamknięte łączniki obejmą pomiarem cały obwód, a wykręcone źródła nie zafałszują wyniku."
+],
+[
+"Jaka jest maksymalna impedancja pętli zwarcia w instalacji 230 V TN-S z wyłącznikiem C16, aby zapewnić samoczynne wyłączenie zasilania?",
+[
+"1,43 Ω",
+"0,71 Ω",
+"2,87 Ω",
+"4,79 Ω"
+],
+"Dla C: Ia = 10·In = 160 A; Zs ≤ 230/160 ≈ 1,43 Ω."
+],
+[
+"Jaki minimalny stopień ochrony powinien mieć osprzęt w pomieszczeniach z częstą podwyższoną wilgotnością i pyleniem?",
+[
+"IP 44",
+"IP 22",
+"IP 00",
+"IP 66"
+],
+"IP44 – ochrona przed ciałami > 1 mm i bryzgami wody."
+],
+[
+"Gdzie należy umieścić źródło zasilania SELV (≤ 25 V AC) dla gniazda w strefie 1 łazienki?",
+[
+"Na zewnątrz stref 0 i 1",
+"Tylko na zewnątrz strefy 2",
+"W obrębie strefy 1",
+"W obrębie strefy 0"
+],
+"Źródło SELV musi znajdować się poza strefami 0 i 1."
+],
+[
+"Kuchnia elektryczna (grzanie rezystancyjne) w instalacji 230/400 V jest chroniona wyłącznikiem S194 B20 (trójfazowy). Jaka może być jej największa moc?",
+[
+"13,8 kW",
+"8,0 kW",
+"6,6 kW",
+"24,0 kW"
+],
+"P = √3·U·I = 1,732·400·20 ≈ 13,8 kW."
+],
+[
+"Jaki skutek da wymiana przewodów ADY 2,5 mm² na DY 2,5 mm²?",
+[
+"Zmniejszenie rezystancji pętli zwarcia",
+"Zmniejszenie obciążalności prądowej",
+"Większe nagrzewanie się przewodu",
+"Większy spadek napięcia"
+],
+"Miedź (DY) ma mniejszą rezystywność niż aluminium (ADY)."
+],
+[
+"Obwód trójfazowy zasila 2 przepływowe podgrzewacze po 9 kW i piec 8 kW. Tabela: 32 A – 20,6 kW, 40 A – 25,8 kW, 50 A – 32,2 kW. Dobierz zabezpieczenie.",
+[
+"50 A",
+"25 A",
+"32 A",
+"40 A"
+],
+"Moc łączna 26 kW > 25,8 kW, więc potrzebne 50 A (do 32,2 kW)."
+],
+[
+"Jak zmieni się moc grzejnika, jeśli jego spiralę skrócimy o połowę przy niezmienionym napięciu?",
+[
+"Zwiększy się dwukrotnie",
+"Zmniejszy się dwukrotnie",
+"Zwiększy się czterokrotnie",
+"Zmniejszy się czterokrotnie"
+],
+"R maleje 2 razy, a P = U²/R – rośnie 2 razy."
+],
+[
+"Która cecha przewodu H03RR-F 4G4 wyklucza go jako zamiennik OWY 4×4 mm² 450/750 V do silnika 7,5 kW?",
+[
+"Zbyt niskie napięcie znamionowe",
+"Zbyt mały przekrój żył",
+"Niewłaściwy materiał izolacji",
+"Brak żyły żółtozielonej"
+],
+"H03 oznacza 300/300 V – za mało w miejsce przewodu 450/750 V."
+],
+[
+"Urządzenie trójfazowe 400 V (charakter rezystancyjny) pobiera maks. 13 kW. Minimalny prąd znamionowy zabezpieczenia przedlicznikowego to",
+[
+"20 A",
+"16 A",
+"10 A",
+"25 A"
+],
+"I = 13000/(1,732·400) ≈ 18,8 A → najbliższa większa wartość: 20 A."
+]
+];
+var order=[],cur=0,ans=[],sel=-1,name="",running=false,exits=0,away=0,leftAt=0,lastOut=0,attempt=0,t0=0;
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+var $=function(id){return document.getElementById(id)};
+function norm(n){return n.trim().replace(/\s+/g," ")}
+var SES=(new URLSearchParams((location.hash||"").replace(/^#/,""))).get("s")||"";if(!/^[A-Za-z0-9]{6,24}$/.test(SES))SES="";
+var lastResult=null;
+$("conn").innerHTML=SES?'<span class="good">✓ Połączono z ekranem nauczyciela – wynik zostanie wysłany automatycznie.</span>':'<span class="wrong">Brak połączenia z nauczycielem – zeskanuj kod QR z ekranu w klasie.</span>';
+function send(o){if(!SES)return Promise.resolve(false);o.n=name;o.a=attempt;o.ts=Date.now();
+return fetch("https://ntfy.sh/e53-"+SES,{method:"POST",body:JSON.stringify(o)}).then(function(r){return r.ok}).catch(function(){return false})}
+function sendResult(){var el=$("sent");el.className="exits";el.textContent="Wysyłanie wyniku…";$("resend").classList.add("hidden");
+if(!SES){el.className="exits nz";el.textContent="Wynik nie został wysłany (brak połączenia z nauczycielem). Pokaż ten ekran nauczycielowi.";return}
+send(lastResult).then(function(ok){el.className="exits "+(ok?"z":"nz");el.textContent=ok?"✓ Wynik wysłany do nauczyciela":"Nie udało się wysłać wyniku. Sprawdź internet i spróbuj ponownie.";if(!ok)$("resend").classList.remove("hidden")})}
+$("resend").onclick=sendResult;
+$("name").addEventListener("input",function(){$("go").disabled=norm(this.value).length<3});
+$("go").onclick=start;$("again").onclick=function(){$("result").classList.add("hidden");$("start").classList.remove("hidden");window.scrollTo(0,0)};
+function start(){name=norm($("name").value);running=true;exits=0;away=0;leftAt=0;attempt++;t0=Date.now();order=shuffle(Q.map(function(q,i){return{q:i,o:shuffle([0,1,2,3])}}));cur=0;ans=[];
+$("start").classList.add("hidden");$("quiz").classList.remove("hidden");send({t:"start"});show()}
+function show(){var it=order[cur],q=Q[it.q];sel=-1;$("next").disabled=true;
+$("next").textContent=cur==order.length-1?"Zakończ test":"Dalej";
+$("count").textContent="Pytanie "+(cur+1)+" z "+order.length;$("bar").style.width=(cur/order.length*100)+"%";
+$("qtext").textContent=q[0];var box=$("opts");box.innerHTML="";
+it.o.forEach(function(oi,k){var b=document.createElement("button");b.className="opt";b.textContent=String.fromCharCode(65+k)+". "+q[1][oi];
+b.onclick=function(){sel=oi;[].forEach.call(box.children,function(c){c.classList.remove("sel")});b.classList.add("sel");$("next").disabled=false};box.appendChild(b)});window.scrollTo(0,0)}
+$("next").onclick=function(){ans.push(sel);cur++;if(cur<order.length)show();else finish()};
+function finish(){running=false;$("warn").classList.add("hidden");var ok=0,html="";order.forEach(function(it,i){var q=Q[it.q],g=ans[i]===0;if(g)ok++;
+html+='<div class="item"><b>'+(i+1)+". "+q[0]+'</b>'+(g?'<span class="good">Dobrze:</span> '+q[1][0]:'<span class="wrong">Twoja odpowiedź:</span> '+q[1][ans[i]]+'<br><span class="good">Poprawna:</span> '+q[1][0])+(q[2]?'<div class="expl">'+q[2]+'</div>':'')+'</div>'});
+var n=order.length,p=Math.round(ok/n*100),gr=p>=91?"bardzo dobry (5)":p>=75?"dobry (4)":p>=50?"dostateczny (3)":p>=30?"dopuszczający (2)":"niedostateczny (1)";
+var d=new Date();$("who").textContent=name+" · "+d.toLocaleDateString("pl-PL")+" "+d.toLocaleTimeString("pl-PL",{hour:"2-digit",minute:"2-digit"});
+$("score").textContent=ok+" / "+n+" ("+p+"%)";$("grade").textContent="Ocena: "+gr;$("review").innerHTML="<h3>Twoje odpowiedzi</h3>"+html;
+var ex=$("exits");ex.className="exits "+(exits?"nz":"z");ex.textContent=exits?"Wyjścia z testu: "+exits+" (łącznie poza testem: "+Math.round(away/1000)+" s)":"Wyjścia z testu: 0";
+var mins=Math.floor((Date.now()-t0)/60000),secs=Math.round((Date.now()-t0)/1000)%60;$("extra").textContent="Podejście nr "+attempt+" · czas rozwiązywania: "+mins+" min "+secs+" s";
+var wrong=[];order.forEach(function(it,i){if(ans[i]!==0)wrong.push(it.q+1)});
+lastResult={t:"end",ok:ok,of:n,p:p,g:gr,e:exits,aw:Math.round(away/1000),d:Math.round((Date.now()-t0)/1000),w:wrong};sendResult();
+$("quiz").classList.add("hidden");$("result").classList.remove("hidden");window.scrollTo(0,0)}
+function out(){if(!running||leftAt)return;var n=Date.now();if(n-lastOut<1500)return;lastOut=n;leftAt=n;exits++;send({t:"exit",e:exits})}
+function back(){if(!running||!leftAt)return;away+=Date.now()-leftAt;leftAt=0;var w=$("warn");w.textContent="Wykryto wyjście z testu ("+exits+"). Zostanie to pokazane w wyniku.";w.classList.remove("hidden");clearTimeout(w._t);w._t=setTimeout(function(){w.classList.add("hidden")},4000)}
+document.addEventListener("visibilitychange",function(){if(document.hidden)out();else back()});
+window.addEventListener("blur",out);window.addEventListener("focus",back);
+window.addEventListener("pagehide",out);
+window.addEventListener("beforeunload",function(e){if(running){e.preventDefault();e.returnValue=""}});
+</script>
+</body>
+</html>
