@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test ELE.05: BHP i eksploatacja</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:#F4F1EA;color:#14213D;line-height:1.45}
+.wrap{max-width:640px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:24px;margin:8px 0 4px}
+.sub{color:#4A5468;font-size:15px;margin:0 0 20px}
+.card{background:#fff;border-radius:14px;padding:20px;box-shadow:0 1px 3px rgba(20,33,61,.12);border-top:6px solid #F2A541}
+label.f{display:block;font-weight:600;margin:0 0 6px}
+input[type=text]{width:100%;font-size:17px;padding:12px;border:2px solid #D9D3C4;border-radius:10px}
+button{font:inherit;cursor:pointer}
+.btn{display:block;width:100%;margin-top:16px;padding:14px;font-size:17px;font-weight:700;border:0;border-radius:12px;background:#14213D;color:#fff}
+.btn:disabled{background:#B8C0D0}
+.btn.sec{background:#fff;color:#14213D;border:2px solid #14213D}
+.prog{height:8px;background:#E3DED2;border-radius:4px;overflow:hidden;margin-bottom:8px}
+.prog div{height:100%;background:#F2A541;width:0}
+.count{font-size:14px;color:#4A5468;margin-bottom:12px}
+.q{font-size:19px;font-weight:700;margin:0 0 16px}
+.opt{display:block;width:100%;text-align:left;margin:0 0 10px;padding:14px;font-size:16px;border:2px solid #D9D3C4;border-radius:12px;background:#FBF9F4;color:#14213D}
+.opt.sel{border-color:#2B6CB0;background:#E3EAF3}
+.opt.ok{border-color:#1F6B3A;background:#E3F2E8}
+.opt.bad{border-color:#9B2C1F;background:#F8E4E1}
+.expl{margin-top:8px;padding:12px;border-left:5px solid #2B6CB0;background:#E3EAF3;border-radius:6px;font-size:15px}
+.score{font-size:44px;font-weight:800;margin:8px 0}
+.grade{font-size:20px;font-weight:700}
+.meta{color:#4A5468;font-size:14px}
+.rev{margin-top:20px}
+.rev .item{border-top:1px solid #E3DED2;padding:12px 0;font-size:15px}
+.rev .item b{display:block;margin-bottom:4px}
+.good{color:#1F6B3A;font-weight:700}.wrong{color:#9B2C1F;font-weight:700}
+.hidden{display:none}
+.t{border-collapse:collapse;margin:0 0 14px;font-size:13px;max-width:100%}.t th,.t td{border:1px solid #B8B1A0;padding:4px 5px;text-align:center}.t th{background:#F4F1EA}
+#qtab,.item{overflow-x:auto}.cap{font-size:13px;color:#4A5468;margin:0 0 6px}
+.warn{position:fixed;left:12px;right:12px;top:12px;z-index:9;background:#9B2C1F;color:#fff;padding:14px 16px;border-radius:12px;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.exits{margin:12px 0 4px;padding:12px;border-radius:10px;font-weight:700}
+.exits.z{background:#E3F2E8;color:#1F6B3A}.exits.nz{background:#F8E4E1;color:#9B2C1F}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>ELE.05 – BHP i eksploatacja</h1>
+<p class="sub">Test jednokrotnego wyboru · 40 pytań · organizacja pracy, ochrona przeciwporażeniowa, zabezpieczenia maszyn, bezpieczne wykonywanie prac</p>
+
+<div id="start" class="card">
+<label class="f" for="name">Imię i nazwisko</label>
+<input id="name" type="text" autocomplete="name" placeholder="np. Jan Kowalski">
+<p class="meta">Każde pytanie ma jedną poprawną odpowiedź. Po zaznaczeniu odpowiedzi przejdź dalej przyciskiem „Dalej”. Na końcu zobaczysz wynik — pokaż go nauczycielowi.</p>
+<p class="meta"><b>Uwaga:</b> podczas testu nie wychodź z tej strony. Każde przełączenie na inną aplikację, kartę lub ekran główny jest liczone i widoczne w wyniku.</p>
+<p id="conn" class="meta"></p>
+<button id="go" class="btn" disabled>Rozpocznij test</button>
+</div>
+
+<div id="quiz" class="card hidden">
+<div class="prog"><div id="bar"></div></div>
+<div class="count" id="count"></div>
+<p class="q" id="qtext"></p><div id="qtab"></div>
+<div id="opts"></div>
+<button id="next" class="btn" disabled>Dalej</button>
+</div>
+
+<div id="result" class="card hidden">
+<div class="meta" id="who"></div>
+<div class="score" id="score"></div>
+<div class="grade" id="grade"></div>
+<div class="exits" id="exits"></div>
+<div class="meta" id="extra"></div>
+<div id="sent" class="exits hidden"></div>
+<button id="resend" class="btn sec hidden">Wyślij wynik ponownie</button>
+<button id="again" class="btn sec">Rozwiąż ponownie</button>
+<div class="rev" id="review"></div>
+</div>
+</div>
+<div id="warn" class="warn hidden"></div>
+
+<script>
+var Q=[
+[
+"Jakie są minimalne wymagania, oprócz odpowiedniego wykształcenia, które powinna spełniać osoba odpowiedzialna za przeprowadzanie pomiarów odbiorczych instalacji elektrycznej w budynku mieszkalnym?",
+[
+"Świadectwo kwalifikacyjne w zakresie E + pomiary",
+"Jedynie świadectwo kwalifikacyjne w zakresie E",
+"Wyłącznie świadectwo kwalifikacyjne w zakresie D",
+"Świadectwo kwalifikacyjne w zakresie E + D + pomiary"
+],
+"Pomiary odbiorcze wymagają świadectwa E (eksploatacja) z zakresem pomiarów."
+],
+[
+"W przypadku porażenia prądem elektrycznym pracownika w zakładzie pracy należy powiadomić w pierwszej kolejności",
+[
+"pogotowie ratunkowe i przełożonych.",
+"straż pożarną i pogotowie ratunkowe.",
+"straż zakładową i pogotowie ratunkowe.",
+"przełożonych i straż zakładową."
+],
+"Najpierw wzywa się pomoc medyczną i zawiadamia przełożonego o wypadku."
+],
+[
+"Jaką minimalną liczbę pracowników z wymaganymi kwalifikacjami powinien zapewnić pracodawca do wykonania prób i pomiarów przy urządzeniach elektrycznych o napięciu poniżej 1 kV w biurze?",
+[
+"Jednego",
+"Czterech",
+"Trzech",
+"Dwóch"
+],
+"Pomiary w instalacjach do 1 kV w zwykłych warunkach może wykonywać jedna osoba z uprawnieniami."
+],
+[
+"Kto powinien sporządzać plany okresowych kontroli i napraw instalacji elektrycznej w budynku mieszkalnym?",
+[
+"Właściciel lub zarządca budynku.",
+"Użytkownicy lokali.",
+"Urząd dozoru technicznego.",
+"Dostawca energii elektrycznej."
+],
+"Za stan techniczny budynku i jego kontrole odpowiada właściciel lub zarządca."
+],
+[
+"Która z wymienionych czynności nie należy do oceny stanu technicznego podczas przeglądu układu napędowego z przekształtnikiem energoelektronicznym?",
+[
+"Sprawdzenie natężenia oświetlenia na stanowisku obsługi układu napędowego",
+"Ocena czystości filtrów powietrza chłodzącego",
+"Sprawdzenie zabezpieczeń nadprądowych",
+"Kontrola połączeń stykowych"
+],
+"Natężenie oświetlenia stanowiska nie dotyczy stanu technicznego napędu."
+],
+[
+"Jakie są zalecane minimalne okresy między kolejnymi kontrolami instalacji elektrycznych w pomieszczeniach zagrożonych pożarem?",
+[
+"5 lat dla ochrony przeciwporażeniowej i 1 rok dla rezystancji izolacji",
+"1 rok dla ochrony przeciwporażeniowej i 1 rok dla rezystancji izolacji",
+"5 lat dla ochrony przeciwporażeniowej i 5 lat dla rezystancji izolacji",
+"1 rok dla ochrony przeciwporażeniowej i 5 lat dla rezystancji izolacji"
+],
+"W pomieszczeniach zagrożonych pożarem izolację bada się co rok, a ochronę co 5 lat."
+],
+[
+"Sposobem zapobiegania pożarom podczas eksploatacji urządzeń elektrycznych jest",
+[
+"stosowanie zabezpieczeń dobranych do mocy urządzenia i obciążalności przewodów",
+"naprawianie bezpieczników drutem",
+"włączanie w pełni obciążonych urządzeń siłowych",
+"podłączanie wielu odbiorników do jednego gniazda"
+],
+"Prawidłowo dobrane zabezpieczenia wyłączą przeciążony obwód, zanim przewody się przegrzeją."
+],
+[
+"Osoby naprawiające instalacje elektryczne w budynkach mieszkalnych powinny posiadać",
+[
+"uprawnienia potwierdzone świadectwem kwalifikacyjnym",
+"zaświadczenie o przeszkoleniu wystawione przez osobę z uprawnieniami",
+"pisemne zezwolenie od kierownika robót",
+"zaświadczenie o przeszkoleniu od administratora budynku"
+],
+"Prace przy eksploatacji instalacji wymagają świadectwa kwalifikacyjnego (uprawnień SEP)."
+],
+[
+"Który z jednofazowych wyłączników nadprądowych spełnia warunki ochrony przeciwporażeniowej przy impedancji pętli zwarcia Zs = 4,2 Ω?",
+[
+"B10",
+"C10",
+"C16",
+"B16"
+],
+"Dla B10: Ia = 50 A, Zs ≤ 230/50 = 4,6 Ω ≥ 4,2 Ω. Pozostałe wymagają mniejszej impedancji."
+],
+[
+"Instalacja elektryczna o napięciu znamionowym 230 V pracująca w układzie TN-S zabezpieczona jest wyłącznikiem nadprądowym C16. Ile wynosi maksymalna dopuszczalna impedancja pętli zwarcia, aby spełniony był warunek samoczynnego wyłączenia zasilania?",
+[
+"1,43 Ω",
+"4,79 Ω",
+"2,87 Ω",
+"0,71 Ω"
+],
+"Ia = 10 · 16 A = 160 A, więc Zs ≤ 230 V / 160 A ≈ 1,43 Ω."
+],
+[
+"Zmierzono różnicowe prądy zadziałania dwóch wyłączników EFI-2 25/0,03 (wyniki w tabeli). Oceń poprawność ich działania.",
+[
+"1 – niesprawny, 2 – sprawny.",
+"Oba wyłączniki niesprawne.",
+"1 – sprawny, 2 – niesprawny.",
+"Oba wyłączniki sprawne."
+],
+"Wymagany przedział to 15÷30 mA: 35 mA jest za dużo, 25 mA jest poprawne.",
+"<table class=\"t\"><tr><th>Wyłącznik</th><th>Zmierzony I<sub>Δ</sub>, mA</th></tr><tr><td>1</td><td>35</td></tr><tr><td>2</td><td>25</td></tr></table>"
+],
+[
+"Jakie środki ochrony przed dotykiem bezpośrednim stosuje się w urządzeniach o napięciu do 1 kV?",
+[
+"Umieszczenie części czynnych poza zasięgiem ręki.",
+"Samoczynne wyłączenie zasilania.",
+"Separację elektryczną obwodu pojedynczego odbiornika.",
+"Izolację podwójną lub wzmocnioną."
+],
+"Umieszczenie poza zasięgiem ręki to środek ochrony podstawowej (przed dotykiem bezpośrednim)."
+],
+[
+"Jaka jest maksymalna wartość skuteczna napięcia przemiennego zasilającego lampy umieszczone w strefie 0 łazienki?",
+[
+"12 V",
+"30 V",
+"60 V",
+"25 V"
+],
+"W strefie 0 dopuszcza się tylko SELV do 12 V AC."
+],
+[
+"Jakim środkiem ochrony przeciwporażeniowej zapewnia się ochronę przy uszkodzeniu (przed dotykiem pośrednim)?",
+[
+"Samoczynnym szybkim wyłączeniem zasilania",
+"Umieszczeniem części czynnych poza zasięgiem ręki",
+"Izolowaniem części czynnych",
+"Stosowaniem osłon i barier"
+],
+"Samoczynne wyłączenie zasilania to ochrona przy uszkodzeniu; pozostałe to ochrona podstawowa."
+],
+[
+"Wybierz najmniejszy przekrój miedzianego głównego przewodu wyrównawczego, jeżeli największy przekrój przewodu ochronnego w instalacji wynosi 16 mm².",
+[
+"10 mm²",
+"16 mm²",
+"4 mm²",
+"6 mm²"
+],
+"Główny przewód wyrównawczy ma co najmniej połowę przekroju największego PE (8 mm²) → najbliższy znormalizowany 10 mm²."
+],
+[
+"Które ze stwierdzeń nie jest wnioskiem z oględzin instalacji elektrycznej?",
+[
+"Zachowana jest ciągłość przewodów ochronnych oraz połączeń wyrównawczych.",
+"Według informacji producenta, oznakowań i świadectw elementy instalacji spełniają wymagania bezpieczeństwa.",
+"W instalacji brak jest widocznych uszkodzeń pogarszających bezpieczeństwo.",
+"Elementy instalacji zostały dobrane i zainstalowane prawidłowo."
+],
+"Ciągłość przewodów sprawdza się pomiarem, a nie oględzinami."
+],
+[
+"Ochrona podstawowa przed porażeniem za pomocą przegród lub obudów polega na",
+[
+"zastosowaniu osłon chroniących przed zamierzonym dotykiem",
+"wprowadzeniu barier chroniących przed przypadkowym dotykiem",
+"całkowitym i trwałym pokryciu części czynnych izolacją",
+"umieszczeniu części czynnych poza zasięgiem ręki"
+],
+"Przegrody i obudowy chronią także przed zamierzonym dotknięciem części czynnych."
+],
+[
+"Jaka jest podstawowa funkcja wyłącznika różnicowoprądowego?",
+[
+"Ochrona przed porażeniem przez wykrycie różnicy prądów w przewodach",
+"Zamiana prądu przemiennego na stały",
+"Regulacja napięcia wyjściowego",
+"Ochrona przed przeciążeniem obwodu"
+],
+"RCD wykrywa prąd upływu (różnicę prądów L i N) i wyłącza obwód."
+],
+[
+"Jaką największą wartość prądu zadziałania można nastawić na przekaźniku termobimetalowym w układzie zasilania silnika asynchronicznego o danych znamionowych UN = 400 V, PN = 0,37 kW, IN = 1,05 A, n = 2710 1/min, aby był on skutecznie zabezpieczony przed przeciążeniem?",
+[
+"It = 1,15 A",
+"It = 1,33 A",
+"It = 0,88 A",
+"It = 1,05 A"
+],
+"Nastawa przekaźnika termicznego to najwyżej ok. 1,1 · IN = 1,1 · 1,05 A ≈ 1,15 A."
+],
+[
+"Podczas pracy szlifierka kątowa nagle przestała działać. Ustalono, że nie jest to spowodowane brakiem zasilania. Aby zlokalizować awarię, należy odłączyć napięcie, a następnie",
+[
+"ocenić stan szczotek",
+"zmierzyć temperaturę uzwojenia stojana",
+"sprawdzić rezystancję przewodu ochronnego",
+"zmierzyć rezystancję izolacji kabla zasilającego"
+],
+"Szlifierka ma silnik komutatorowy – zużyte szczotki to najczęstsza przyczyna nagłego zatrzymania."
+],
+[
+"Co należy zrobić w przypadku przeciążenia silnika elektrycznego podczas pracy?",
+[
+"Zredukować obciążenie lub sprawdzić wyłączniki termiczne",
+"Zwiększyć napięcie zasilające",
+"Zwiększyć długość przewodów zasilających",
+"Zastosować dodatkowy filtr harmonicznych"
+],
+"Przeciążenie usuwa się, zmniejszając obciążenie, i sprawdza zabezpieczenie termiczne."
+],
+[
+"Trójfazowy silnik indukcyjny, obciążony połową mocy znamionowej, pracuje z prędkością 1450 obr/min. W pewnym momencie prędkość spadła, a silnik zaczął „buczeć”. Jaka jest najbardziej prawdopodobna przyczyna?",
+[
+"Brak napięcia w jednej z faz",
+"Odłączenie przewodu ochronnego od zacisku PE",
+"Podwojony moment obciążenia",
+"Kilkuprocentowy wzrost napięcia zasilania"
+],
+"Przy zaniku fazy silnik pracuje jednofazowo – rośnie poślizg i pojawia się buczenie."
+],
+[
+"Jaki stopień ochrony powinien posiadać silnik trójfazowy eksploatowany w pomieszczeniu zagrożonym wybuchem?",
+[
+"IP56",
+"IP11",
+"IP00",
+"IP34"
+],
+"W strefach zagrożonych wybuchem stosuje się obudowy o wysokim stopniu ochrony, np. IP56."
+],
+[
+"Aby znaleźć miejsce podwyższonej temperatury obudów silników przeciwwybuchowych, mierzy się temperaturę obudowy. W którym miejscu pomiar nie powinien być wykonywany?",
+[
+"W okolicy pokrywy wentylatora",
+"Na tarczy łożyskowej od strony napędowej blisko pokrywy łożyskowej",
+"W środku obudowy w rejonie skrzynki zaciskowej",
+"Na końcu obudowy od strony napędowej"
+],
+"Przy wentylatorze obudowa jest chłodzona powietrzem, więc pomiar nie pokaże przegrzania."
+],
+[
+"Ile wynosi maksymalna wartość prądu zadziałania, którą należy ustawić w wyłączniku silnikowym chroniącym silnik o uzwojeniach połączonych w gwiazdę, jeżeli na tabliczce znamionowej jest zapis IN 2,7/1,6 A?",
+[
+"1,76 A",
+"2,70 A",
+"1,60 A",
+"2,97 A"
+],
+"W gwiazdzie silnik pobiera 1,6 A; nastawa ≤ 1,1 · 1,6 A = 1,76 A."
+],
+[
+"Która z wymienionych czynności nie wchodzi w zakres badań eksploatacyjnych silnika elektrycznego?",
+[
+"Pomiar napięcia zasilania.",
+"Pomiar rezystancji uzwojeń stojana.",
+"Rozruch próbny urządzenia.",
+"Sprawdzenie stanu ochrony przeciwporażeniowej."
+],
+"Napięcie zasilania to parametr sieci, a nie silnika."
+],
+[
+"Jakie będą skutki uszkodzenia izolacji podstawowej silnika indukcyjnego, jeżeli przewód PE jest odłączony od jego obudowy?",
+[
+"Pojawienie się napięcia na obudowie silnika",
+"Zadziałanie ochronnika przeciwprzepięciowego",
+"Obniżenie prędkości obrotowej wirnika",
+"Wzrost prędkości obrotowej wirnika"
+],
+"Bez PE prąd uszkodzeniowy nie ma drogi do ziemi, a obudowa pozostaje pod napięciem."
+],
+[
+"Możliwość przebicia izolacji uzwojeń silnika indukcyjnego do korpusu można ustalić przez pomiar",
+[
+"prądu upływu",
+"rezystancji uzwojeń stojana",
+"rezystancji przewodu ochronnego",
+"symetrii uzwojeń"
+],
+"Przebicie do korpusu powoduje przepływ prądu upływu."
+],
+[
+"Dla obiektu zasilanego instalacją trójfazową o napięciu 400 V maksymalny pobór mocy wynosi 13 kW. Dobierz minimalną wartość prądu znamionowego zabezpieczenia przedlicznikowego, zakładając rezystancyjny charakter odbiorników i pomijając selektywność.",
+[
+"20 A",
+"16 A",
+"25 A",
+"10 A"
+],
+"I = 13000 / (√3 · 400) ≈ 18,8 A, więc 20 A."
+],
+[
+"W miejscu naprawy urządzenia grzewczego pracują równocześnie elektrycy i hydraulicy. Instalację odłączono głównym odłącznikiem w innym pomieszczeniu. Jak zabezpieczyć się przed niezamierzonym załączeniem napięcia?",
+[
+"Użyć dwóch kłódek do zablokowania odłącznika w pozycji otwartej, każdą zakłada inny zespół",
+"Zablokować odłącznik kłódką założoną przez zespół elektryków",
+"Pozostawić odłącznik bez blokady, ale z tabliczką o zakazie włączania",
+"Zablokować odłącznik kłódką założoną przez ekipę hydraulików"
+],
+"Każdy zespół zakłada własną kłódkę, więc napięcia nie da się załączyć, dopóki oba nie skończą pracy."
+],
+[
+"Który z wymienionych środków ostrożności nie jest konieczny przy pracach na linii napowietrznej wyłączonej spod napięcia?",
+[
+"Stosowanie sprzętu izolacyjnego.",
+"Wykonywanie pracy zespołowo.",
+"Ogrodzenie miejsca wykonywania pracy.",
+"Uziemienie wyłączonej linii."
+],
+"Linia jest wyłączona i uziemiona, więc sprzęt do pracy pod napięciem nie jest potrzebny."
+],
+[
+"Jakie mogą być przyczyny częstego przepalania się żarówki w żyrandolu?",
+[
+"Luźne połączenie oprawy z instalacją",
+"Uszkodzenie przewodu ochronnego",
+"Niewłaściwie dobrane zabezpieczenie przeciążeniowe",
+"Zainstalowanie żarówki o zbyt małej mocy"
+],
+"Luźny styk powoduje iskrzenie i skoki napięcia, które niszczą żarówkę."
+],
+[
+"Gdzie należy założyć przenośne uziemienia przy przygotowaniu miejsca pracy przy urządzeniu odłączonym od napięcia, które może być zasilane dwustronnie?",
+[
+"Po obu stronach urządzenia, przy czym przynajmniej jedno widoczne z miejsca pracy.",
+"Z jednej strony urządzenia, niewidoczne z miejsca pracy.",
+"Po obu stronach urządzenia, nie muszą być widoczne z miejsca pracy.",
+"Z jednej strony urządzenia, widoczne z miejsca pracy."
+],
+"Uziemia się wszystkie strony, z których może pojawić się napięcie, a co najmniej jedno uziemienie ma być widoczne."
+],
+[
+"W obwodzie gniazd w przedpokoju ułożono przewód YDYt 3×2,5 mm². Podczas wiercenia pracownik przeciął dwie jego żyły. Jak prawidłowo naprawić usterkę?",
+[
+"Odkuć tynk w miejscu uszkodzenia, zamontować dodatkową puszkę i w niej połączyć żyły.",
+"Przeciągnąć nowy przewód między najbliższymi puszkami.",
+"Odkuć tynk, połączyć przewody, zaizolować taśmą i zatynkować.",
+"Wymienić tylko uszkodzone żyły na przewody jednodrutowe."
+],
+"Połączenia w instalacji wykonuje się tylko w puszkach, nigdy pod tynkiem."
+],
+[
+"Jaki jest maksymalny czas samoczynnego wyłączenia zasilania w układzie TN-S przy napięciu fazowym powyżej 400 V w obwodach odbiorczych do 32 A?",
+[
+"0,1 s",
+"0,8 s",
+"0,2 s",
+"0,5 s"
+],
+"Dla U0 > 400 V w układzie TN dopuszczalny czas wyłączenia to 0,1 s."
+],
+[
+"Jeżeli instrukcje stanowiskowe nie określają terminów, przegląd urządzeń napędowych należy przeprowadzać co najmniej raz na",
+[
+"dwa lata",
+"cztery lata",
+"rok",
+"pięć lat"
+],
+"Gdy instrukcja nie stanowi inaczej, przegląd urządzeń napędowych wykonuje się co najmniej raz na dwa lata."
+],
+[
+"Jakie czynności związane z użytkowaniem urządzeń elektrycznych są obowiązkiem personelu odpowiedzialnego za ich obsługę?",
+[
+"Włączanie i wyłączanie",
+"Zarządzanie czasem pracy",
+"Przeglądy wymagające demontażu",
+"Oględziny wymagające demontażu"
+],
+"Obsługa uruchamia i zatrzymuje urządzenia; prace z demontażem wykonuje personel z uprawnieniami."
+],
+[
+"Dla ochrony uzupełniającej obwody zasilające gniazda wtyczkowe o prądzie nieprzekraczającym 32 A powinny być zabezpieczone wyłącznikiem RCD o znamionowym prądzie różnicowym",
+[
+"30 mA",
+"1 000 mA",
+"500 mA",
+"100 mA"
+],
+"Ochrona uzupełniająca wymaga RCD wysokoczułego: IΔn ≤ 30 mA."
+],
+[
+"Którą czynność należy wykonać przed uruchomieniem silnika trójfazowego pracującego w urządzeniu budowlanym przenośnym, po zmianie miejsca jego pracy?",
+[
+"Sprawdzić kolejność faz w sieci zasilającej.",
+"Zmierzyć rezystancję izolacji urządzenia.",
+"Zmierzyć prąd różnicowy wyłącznika różnicowoprądowego.",
+"Sprawdzić symetrię napięć w sieci."
+],
+"W nowym miejscu kolejność faz może być inna, a od niej zależy kierunek obrotów silnika."
+],
+[
+"Jaka jest wartość skuteczna napięcia dotykowego przemiennego, które może utrzymywać się długotrwale w normalnych warunkach środowiskowych?",
+[
+"50 V",
+"25 V",
+"60 V",
+"12 V"
+],
+"Dopuszczalne długotrwale napięcie dotykowe w warunkach normalnych UL = 50 V AC."
+]
+];
+var order=[],cur=0,ans=[],sel=-1,name="",running=false,exits=0,away=0,leftAt=0,lastOut=0,attempt=0,t0=0;
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+var $=function(id){return document.getElementById(id)};
+function norm(n){return n.trim().replace(/\s+/g," ")}
+var SES=(new URLSearchParams((location.hash||"").replace(/^#/,""))).get("s")||"";if(!/^[A-Za-z0-9]{6,24}$/.test(SES))SES="";
+var lastResult=null;
+$("conn").innerHTML=SES?'<span class="good">✓ Połączono z ekranem nauczyciela – wynik zostanie wysłany automatycznie.</span>':'<span class="wrong">Brak połączenia z nauczycielem – zeskanuj kod QR z ekranu w klasie.</span>';
+var API="https://script.google.com/macros/s/AKfycbztOLCMe2kysjvXU0TeJQAY1poZCJ5jqDruOevaZhcwzhLrjuIumjeMU3o9pIIIEiobqw/exec",TEST="ele05_bhp";
+function verify(o){return new Promise(function(r){setTimeout(r,2500)}).then(function(){return fetch(API+"?s="+SES,{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){return (j.rows||[]).some(function(x){return x.ts===o.ts&&x.t===o.t})})}).catch(function(){return false})}
+function send(o){if(!SES)return Promise.resolve(false);o.n=name;o.a=attempt;o.ts=Date.now();o.s=SES;o.test=TEST;var b=JSON.stringify(o);
+return fetch(API,{method:"POST",body:b}).then(function(r){return r.json()}).then(function(j){return !!(j&&j.ok)}).catch(function(){return fetch(API,{method:"POST",mode:"no-cors",body:b}).then(function(){return verify(o)}).catch(function(){return false})})}
+function sendResult(){var el=$("sent");el.className="exits";el.textContent="Wysyłanie wyniku…";$("resend").classList.add("hidden");
+if(!SES){el.className="exits nz";el.textContent="Wynik nie został wysłany (brak połączenia z nauczycielem). Pokaż ten ekran nauczycielowi.";return}
+send(lastResult).then(function(ok){el.className="exits "+(ok?"z":"nz");el.textContent=ok?"✓ Wynik wysłany do nauczyciela":"Nie udało się wysłać wyniku. Sprawdź internet i spróbuj ponownie.";if(!ok)$("resend").classList.remove("hidden")})}
+$("resend").onclick=sendResult;
+$("name").addEventListener("input",function(){$("go").disabled=norm(this.value).length<3});
+$("go").onclick=start;$("again").onclick=function(){$("result").classList.add("hidden");$("start").classList.remove("hidden");window.scrollTo(0,0)};
+function start(){name=norm($("name").value);running=true;exits=0;away=0;leftAt=0;attempt++;t0=Date.now();order=shuffle(Q.map(function(q,i){return{q:i,o:shuffle([0,1,2,3])}}));cur=0;ans=[];
+$("start").classList.add("hidden");$("quiz").classList.remove("hidden");send({t:"start"});show()}
+function show(){var it=order[cur],q=Q[it.q];sel=-1;$("next").disabled=true;
+$("next").textContent=cur==order.length-1?"Zakończ test":"Dalej";
+$("count").textContent="Pytanie "+(cur+1)+" z "+order.length;$("bar").style.width=(cur/order.length*100)+"%";
+$("qtext").textContent=q[0];$("qtab").innerHTML=q[3]||"";var box=$("opts");box.innerHTML="";
+it.o.forEach(function(oi,k){var b=document.createElement("button");b.className="opt";b.textContent=String.fromCharCode(65+k)+". "+q[1][oi];
+b.onclick=function(){sel=oi;[].forEach.call(box.children,function(c){c.classList.remove("sel")});b.classList.add("sel");$("next").disabled=false};box.appendChild(b)});window.scrollTo(0,0)}
+$("next").onclick=function(){ans.push(sel);cur++;if(cur<order.length)show();else finish()};
+function finish(){running=false;$("warn").classList.add("hidden");var ok=0,html="";order.forEach(function(it,i){var q=Q[it.q],g=ans[i]===0;if(g)ok++;
+html+='<div class="item"><b>'+(i+1)+". "+q[0]+'</b>'+(q[3]||'')+(g?'<span class="good">Dobrze:</span> '+q[1][0]:'<span class="wrong">Twoja odpowiedź:</span> '+q[1][ans[i]]+'<br><span class="good">Poprawna:</span> '+q[1][0])+(q[2]?'<div class="expl">'+q[2]+'</div>':'')+'</div>'});
+var n=order.length,p=Math.round(ok/n*100),gr=p>=91?"bardzo dobry (5)":p>=75?"dobry (4)":p>=50?"dostateczny (3)":p>=30?"dopuszczający (2)":"niedostateczny (1)";
+var d=new Date();$("who").textContent=name+" · "+d.toLocaleDateString("pl-PL")+" "+d.toLocaleTimeString("pl-PL",{hour:"2-digit",minute:"2-digit"});
+$("score").textContent=ok+" / "+n+" ("+p+"%)";$("grade").textContent="Ocena: "+gr;$("review").innerHTML="<h3>Twoje odpowiedzi</h3>"+html;
+var ex=$("exits");ex.className="exits "+(exits?"nz":"z");ex.textContent=exits?"Wyjścia z testu: "+exits+" (łącznie poza testem: "+Math.round(away/1000)+" s)":"Wyjścia z testu: 0";
+var mins=Math.floor((Date.now()-t0)/60000),secs=Math.round((Date.now()-t0)/1000)%60;$("extra").textContent="Podejście nr "+attempt+" · czas rozwiązywania: "+mins+" min "+secs+" s";
+var wrong=[];order.forEach(function(it,i){if(ans[i]!==0)wrong.push(it.q+1)});
+lastResult={t:"end",ok:ok,of:n,p:p,g:gr,e:exits,aw:Math.round(away/1000),d:Math.round((Date.now()-t0)/1000),w:wrong};sendResult();
+$("quiz").classList.add("hidden");$("result").classList.remove("hidden");window.scrollTo(0,0)}
+function out(){if(!running||leftAt)return;var n=Date.now();if(n-lastOut<1500)return;lastOut=n;leftAt=n;exits++;send({t:"exit",e:exits})}
+function back(){if(!running||!leftAt)return;away+=Date.now()-leftAt;leftAt=0;var w=$("warn");w.textContent="Wykryto wyjście z testu ("+exits+"). Zostanie to pokazane w wyniku.";w.classList.remove("hidden");clearTimeout(w._t);w._t=setTimeout(function(){w.classList.add("hidden")},4000)}
+document.addEventListener("visibilitychange",function(){if(document.hidden)out();else back()});
+window.addEventListener("blur",out);window.addEventListener("focus",back);
+window.addEventListener("pagehide",out);
+window.addEventListener("beforeunload",function(e){if(running){e.preventDefault();e.returnValue=""}});
+</script>
+</body>
+</html>

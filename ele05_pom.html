@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test ELE.05: Pomiary elektryczne</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:#F4F1EA;color:#14213D;line-height:1.45}
+.wrap{max-width:640px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:24px;margin:8px 0 4px}
+.sub{color:#4A5468;font-size:15px;margin:0 0 20px}
+.card{background:#fff;border-radius:14px;padding:20px;box-shadow:0 1px 3px rgba(20,33,61,.12);border-top:6px solid #F2A541}
+label.f{display:block;font-weight:600;margin:0 0 6px}
+input[type=text]{width:100%;font-size:17px;padding:12px;border:2px solid #D9D3C4;border-radius:10px}
+button{font:inherit;cursor:pointer}
+.btn{display:block;width:100%;margin-top:16px;padding:14px;font-size:17px;font-weight:700;border:0;border-radius:12px;background:#14213D;color:#fff}
+.btn:disabled{background:#B8C0D0}
+.btn.sec{background:#fff;color:#14213D;border:2px solid #14213D}
+.prog{height:8px;background:#E3DED2;border-radius:4px;overflow:hidden;margin-bottom:8px}
+.prog div{height:100%;background:#F2A541;width:0}
+.count{font-size:14px;color:#4A5468;margin-bottom:12px}
+.q{font-size:19px;font-weight:700;margin:0 0 16px}
+.opt{display:block;width:100%;text-align:left;margin:0 0 10px;padding:14px;font-size:16px;border:2px solid #D9D3C4;border-radius:12px;background:#FBF9F4;color:#14213D}
+.opt.sel{border-color:#2B6CB0;background:#E3EAF3}
+.opt.ok{border-color:#1F6B3A;background:#E3F2E8}
+.opt.bad{border-color:#9B2C1F;background:#F8E4E1}
+.expl{margin-top:8px;padding:12px;border-left:5px solid #2B6CB0;background:#E3EAF3;border-radius:6px;font-size:15px}
+.score{font-size:44px;font-weight:800;margin:8px 0}
+.grade{font-size:20px;font-weight:700}
+.meta{color:#4A5468;font-size:14px}
+.rev{margin-top:20px}
+.rev .item{border-top:1px solid #E3DED2;padding:12px 0;font-size:15px}
+.rev .item b{display:block;margin-bottom:4px}
+.good{color:#1F6B3A;font-weight:700}.wrong{color:#9B2C1F;font-weight:700}
+.hidden{display:none}
+.t{border-collapse:collapse;margin:0 0 14px;font-size:13px;max-width:100%}.t th,.t td{border:1px solid #B8B1A0;padding:4px 5px;text-align:center}.t th{background:#F4F1EA}
+#qtab,.item{overflow-x:auto}.cap{font-size:13px;color:#4A5468;margin:0 0 6px}
+.warn{position:fixed;left:12px;right:12px;top:12px;z-index:9;background:#9B2C1F;color:#fff;padding:14px 16px;border-radius:12px;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.exits{margin:12px 0 4px;padding:12px;border-radius:10px;font-weight:700}
+.exits.z{background:#E3F2E8;color:#1F6B3A}.exits.nz{background:#F8E4E1;color:#9B2C1F}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>ELE.05 – Pomiary elektryczne</h1>
+<p class="sub">Test jednokrotnego wyboru · 40 pytań · pomiary instalacji, przyrządy i obliczenia, badania maszyn · przygotuj kalkulator</p>
+
+<div id="start" class="card">
+<label class="f" for="name">Imię i nazwisko</label>
+<input id="name" type="text" autocomplete="name" placeholder="np. Jan Kowalski">
+<p class="meta">Każde pytanie ma jedną poprawną odpowiedź. Po zaznaczeniu odpowiedzi przejdź dalej przyciskiem „Dalej”. Na końcu zobaczysz wynik — pokaż go nauczycielowi.</p>
+<p class="meta"><b>Uwaga:</b> podczas testu nie wychodź z tej strony. Każde przełączenie na inną aplikację, kartę lub ekran główny jest liczone i widoczne w wyniku.</p>
+<p id="conn" class="meta"></p>
+<button id="go" class="btn" disabled>Rozpocznij test</button>
+</div>
+
+<div id="quiz" class="card hidden">
+<div class="prog"><div id="bar"></div></div>
+<div class="count" id="count"></div>
+<p class="q" id="qtext"></p><div id="qtab"></div>
+<div id="opts"></div>
+<button id="next" class="btn" disabled>Dalej</button>
+</div>
+
+<div id="result" class="card hidden">
+<div class="meta" id="who"></div>
+<div class="score" id="score"></div>
+<div class="grade" id="grade"></div>
+<div class="exits" id="exits"></div>
+<div class="meta" id="extra"></div>
+<div id="sent" class="exits hidden"></div>
+<button id="resend" class="btn sec hidden">Wyślij wynik ponownie</button>
+<button id="again" class="btn sec">Rozwiąż ponownie</button>
+<div class="rev" id="review"></div>
+</div>
+</div>
+<div id="warn" class="warn hidden"></div>
+
+<script>
+var Q=[
+[
+"Jakie napięcie probiercze stosuje się zwykle przy pomiarze rezystancji izolacji przewodów w obwodach o napięciu znamionowym 230 V?",
+[
+"500 V",
+"230 V",
+"750 V",
+"100 V"
+],
+"Obwody do 500 V (np. 230 V) bada się napięciem probierczym 500 V DC."
+],
+[
+"Pomiary instalacji odgromowej wykazały rezystancję uziomu 35 Ω. Aby uzyskać zalecane 10 Ω, należy",
+[
+"wydłużyć uziom szpilkowy.",
+"zwiększyć średnicę zwodów.",
+"zlikwidować zaciski probiercze.",
+"zwiększyć średnicę przewodu odprowadzającego."
+],
+"Rezystancję uziomu pionowego zmniejsza się, wbijając go głębiej (wydłużając)."
+],
+[
+"Jakie napięcie pomiarowe stosuje się przy pomiarze rezystancji izolacji kabla ułożonego w ziemi?",
+[
+"2 500 V",
+"250 V",
+"1 000 V",
+"500 V"
+],
+"Kable bada się wyższym napięciem probierczym, np. 2500 V."
+],
+[
+"W instalacji budynku mieszkalnego w układzie TN-S obwody gniazd 230 V zabezpieczono aparatami S301 B16. Zmierzone impedancje pętli zwarcia podano w tabeli. W którym obwodzie wynik jest negatywny? (warunek Zs · Ia ≤ U0)",
+[
+"G2",
+"G3",
+"G1",
+"G4"
+],
+"Dla B16: Ia = 5 · 16 = 80 A, Zs ≤ 230 / 80 = 2,875 Ω – przekracza to tylko G2.",
+"<table class=\"t\"><tr><th>Obwód</th><th>Impedancja pętli zwarcia, Ω</th></tr><tr><td>G1</td><td>2,55</td></tr><tr><td>G2</td><td>2,90</td></tr><tr><td>G3</td><td>2,66</td></tr><tr><td>G4</td><td>2,87</td></tr></table>"
+],
+[
+"Podczas pomiarów okresowych w układzie TN-S w jednym z obwodów gniazd 230 V stwierdzono za dużą impedancję pętli zwarcia. Co należy sprawdzić w pierwszej kolejności?",
+[
+"Stan połączeń przewodów w puszkach i aparatach",
+"Działanie przycisku TEST wyłącznika RCD",
+"Rezystancję izolacji przewodów obwodu",
+"Ciągłość przewodów ochronnych PE"
+],
+"Za dużą impedancję pętli najczęściej powodują luźne lub skorodowane połączenia."
+],
+[
+"Przed pomiarem rezystancji izolacji instalacji oświetleniowej należy wyłączyć zasilanie, zdemontować ograniczniki przepięć oraz",
+[
+"zamknąć łączniki i wykręcić źródła światła",
+"zamknąć łączniki i wkręcić źródła światła",
+"otworzyć łączniki i wykręcić źródła światła",
+"otworzyć łączniki i wkręcić źródła światła"
+],
+"Łączniki zamknięte, żeby objąć cały obwód; źródła światła wykręcone, żeby nie mierzyć ich rezystancji."
+],
+[
+"Jaką minimalną rezystancję powinny mieć podłoga i ściany izolowanego stanowiska z urządzeniami o napięciu 400 V, aby ochrona przy uszkodzeniu była skuteczna?",
+[
+"50 kΩ",
+"10 kΩ",
+"75 kΩ",
+"25 kΩ"
+],
+"Izolowane stanowisko przy napięciu do 500 V wymaga rezystancji podłogi i ścian co najmniej 50 kΩ."
+],
+[
+"Który pomiar potwierdza ciągłość przewodu ochronnego w układzie TN-S?",
+[
+"Impedancji pętli zwarcia",
+"Rezystancji izolacji przewodu ochronnego",
+"Rezystancji uziomu",
+"Prądu upływu w przewodzie ochronnym"
+],
+"Pętla L-PE prowadzi przez przewód PE – jej zmierzenie potwierdza ciągłość PE."
+],
+[
+"Aby ocenić stan przewodów wyrównawczych, między każdą dostępną częścią przewodzącą a najbliższym punktem głównego przewodu wyrównawczego należy zmierzyć",
+[
+"rezystancję przewodów",
+"spadek napięcia",
+"pojemność doziemną",
+"natężenie prądu"
+],
+"Stan połączeń wyrównawczych ocenia się pomiarem ich rezystancji (ciągłości)."
+],
+[
+"Jak zmieni się ilość ciepła wydzielanego w jednostce czasu przez grzejnik elektryczny, jeżeli jego spiralę skróci się o połowę, a napięcie pozostanie takie samo?",
+[
+"Zwiększy się dwukrotnie",
+"Zwiększy się czterokrotnie",
+"Zmniejszy się dwukrotnie",
+"Zmniejszy się czterokrotnie"
+],
+"R maleje dwukrotnie, a P = U²/R rośnie dwukrotnie."
+],
+[
+"Piec oporowy z 3 grzałkami po 1 kW, 230 V, jest zasilany jednofazowo przewodem miedzianym o długości 45 m. Aby spadek napięcia nie przekroczył 3%, przekrój przewodu nie może być mniejszy niż S = 200 · P · l / (Un² · ΔU% · γ), γCu = 57 m/(Ω · mm²).",
+[
+"4 mm²",
+"6 mm²",
+"1,5 mm²",
+"2,5 mm²"
+],
+"S = 200 · 3000 · 45 / (230² · 3 · 57) ≈ 2,98 mm², więc 4 mm²."
+],
+[
+"Jakim przyrządem mierzy się bezpośrednio moc bierną?",
+[
+"Waromierzem",
+"Częstościomierzem",
+"Fazomierzem",
+"Watomierzem"
+],
+"Waromierz mierzy moc bierną w warach."
+],
+[
+"Wyznacz rezystancję przewodu LgY o przekroju 10 mm² i długości 1 km, jeżeli rezystywność miedzi wynosi 1,72 · 10⁻⁸ Ω · m.",
+[
+"1,72 Ω",
+"1 720 Ω",
+"17,2 Ω",
+"172 Ω"
+],
+"R = ρ · l / S = 1,72 · 10⁻⁸ · 1000 / 10 · 10⁻⁶ = 1,72 Ω."
+],
+[
+"Dobierz przekrój S przewodu miedzianego o długości l = 11 m do obwodu stałoprądowego o napięciu UN = 50 V, aby spadek napięcia nie przekroczył 4% przy maksymalnym obciążeniu. Obwód jest zabezpieczony wyłącznikiem B10. Wzór: ΔU% = 200 · I · l / (γ · UN · S), γCu = 55 m/(Ω · mm²).",
+[
+"S = 2,5 mm²",
+"S = 4,0 mm²",
+"S = 1,0 mm²",
+"S = 1,5 mm²"
+],
+"Dla I = 10 A: ΔU% = 200 · 10 · 11 / (55 · 50 · S) = 8/S ≤ 4, więc S ≥ 2 mm² → 2,5 mm²."
+],
+[
+"Jakie przyrządy można zastosować do pomiaru mocy czynnej (w obwodzie o obciążeniu rezystancyjnym)?",
+[
+"Woltomierz i amperomierz",
+"Woltomierz i omomierz",
+"Waromierz i amperomierz",
+"Amperomierz i licznik"
+],
+"Przy obciążeniu rezystancyjnym (cos φ = 1) P = U · I."
+],
+[
+"Na podstawie danych z tabeli wyznacz rezystancję jednej żyły przewodu YDY 3×2,5 mm² o długości 100 m.",
+[
+"0,741 Ω",
+"7,410 Ω",
+"741,0 Ω",
+"74,10 Ω"
+],
+"7,41 Ω/km · 0,1 km = 0,741 Ω.",
+"<table class=\"t\"><tr><th>Liczba i przekrój żył, mm²</th><th>Max rezystancja żył, Ω/km</th></tr><tr><td>2x1</td><td>18,1</td></tr><tr><td>2x1,5</td><td>12,1</td></tr><tr><td>2x2,5</td><td>7,41</td></tr><tr><td>2x4</td><td>4,61</td></tr><tr><td>2x6</td><td>3,08</td></tr><tr><td>3x1</td><td>18,1</td></tr><tr><td>3x1,5</td><td>12,1</td></tr><tr><td>3x2,5</td><td>7,41</td></tr></table>"
+],
+[
+"Na stanowisku pracy zamontowano 2 silniki jednofazowe o parametrach PN = 0,75 kW, UN = 230 V, IN = 5 A. Zastosowano przewód o przekroju 2,5 mm². Aby spadek napięcia nie przekroczył 3%, przewód nie powinien być dłuższy niż l = Un² · ΔU% · γ · S / (200 · P), gdzie γCu = 57 m/(Ω · mm²).",
+[
+"49 m",
+"17 m",
+"35 m",
+"136 m"
+],
+"P = 2 · 230 V · 5 A = 2300 W; l = 230² · 3 · 57 · 2,5 / (200 · 2300) ≈ 49 m."
+],
+[
+"Aby ocenić skuteczność ochrony przeciwporażeniowej silnika trójfazowego pracującego w układzie TN-S, należy zmierzyć",
+[
+"impedancję pętli zwarcia w instalacji",
+"czas zadziałania przekaźnika termobimetalowego",
+"rezystancję uzwojeń fazowych silnika",
+"prąd zadziałania wyłącznika nadprądowego"
+],
+"Skuteczność samoczynnego wyłączenia sprawdza się pomiarem impedancji pętli zwarcia."
+],
+[
+"Która przyczyna może powodować przegrzewanie się uzwojenia stojana pracującego trójfazowego silnika indukcyjnego?",
+[
+"Nieprawidłowe połączenie grup zezwojów",
+"Zbyt niska częstotliwość napięcia zasilającego",
+"Zmiana kolejności faz zasilających",
+"Nierównomierna szczelina powietrzna"
+],
+"Błędnie połączone grupy zezwojów dają niesymetryczne pole i przegrzanie uzwojenia."
+],
+[
+"Który przypadek powoduje nadmierne iskrzenie na komutatorze w silniku szeregowym?",
+[
+"Zwarcie międzyzwojowe w wirniku.",
+"Nagrzanie się uzwojeń stojana.",
+"Zbyt duże obroty wirnika.",
+"Nagrzanie się uzwojeń wirnika."
+],
+"Zwarcie międzyzwojowe w wirniku zaburza komutację i powoduje silne iskrzenie."
+],
+[
+"Podczas przeglądu silnika stwierdzono nieprawidłowe działanie łożysk. Jaki może być tego skutek?",
+[
+"Zwiększenie poziomu hałasu",
+"Zmniejszenie częstotliwości prądu",
+"Zmniejszenie napięcia zasilania",
+"Zmniejszenie momentu obrotowego"
+],
+"Zużyte łożyska hałasują i powodują drgania."
+],
+[
+"W jakiej kolejności należy postępować, aby bezpiecznie zlokalizować uszkodzenie silnika jednofazowego z kondensatorem rozruchowym?",
+[
+"wyłączyć zasilanie, zdjąć pokrywę tabliczki zaciskowej, rozładować kondensator, wykonać oględziny i pomiary",
+"wykonać oględziny i pomiary, wyłączyć zasilanie, zdjąć pokrywę, rozładować kondensator",
+"zdjąć pokrywę, rozładować kondensator, wykonać oględziny i pomiary, wyłączyć zasilanie",
+"rozładować kondensator, wykonać oględziny i pomiary, wyłączyć zasilanie, zdjąć pokrywę"
+],
+"Najpierw wyłącza się zasilanie, potem otwiera skrzynkę i rozładowuje kondensator."
+],
+[
+"Przed pomiarem rezystancji izolacji uzwojeń wirnika silnika pierścieniowego należy najpierw",
+[
+"odłączyć rezystory rozruchowe.",
+"zewrzeć uzwojenie stojana.",
+"wymienić szczotki.",
+"zmierzyć ciągłość obwodu wirnika."
+],
+"Rezystory rozruchowe odłącza się, żeby zmierzyć izolację samego uzwojenia wirnika."
+],
+[
+"Jakie zakresy cewek prądowych i napięciowych watomierzy należy wybrać, aby w układzie Arona zmierzyć moc silnika z tabliczki (zasilanie 3×400 V, 50 Hz, połączenie w gwiazdę, obciążenie znamionowe)?",
+[
+"In = 2 A, Un = 400 V",
+"In = 1 A, Un = 400 V",
+"In = 1 A, Un = 200 V",
+"In = 2 A, Un = 200 V"
+],
+"W gwiazdzie silnik pobiera 1,8 A → zakres 2 A; w układzie Arona cewki napięciowe mierzą napięcie międzyfazowe 400 V.",
+"<table class=\"t\"><tr><td>Silnik 3~ Typ 1E2-90S-4 S1<br>1,1 kW &nbsp; 3,2/1,8 A &nbsp; Izol. F<br>IP55 &nbsp; 1420 obr/min &nbsp; cos φ 0,75<br>230/400 V &nbsp; 50 Hz</td></tr></table>"
+],
+[
+"Na podstawie wyników pomiarów rezystancji izolacji silnika trójfazowego (UN = 230/400 V, PN = 3 kW) można stwierdzić, że",
+[
+"pogorszyła się izolacja uzwojenia W.",
+"w uzwojeniu U występuje zwarcie do obudowy.",
+"w uzwojeniu V występuje przerwa.",
+"wystąpiło zwarcie między uzwojeniami V i W."
+],
+"Wszystkie pomiary z udziałem uzwojenia W dają najniższe wartości.",
+"<table class=\"t\"><tr><th>R<sub>PE-U1</sub></th><th>R<sub>PE-V1</sub></th><th>R<sub>PE-W1</sub></th><th>R<sub>U1-V1</sub></th><th>R<sub>V1-W1</sub></th><th>R<sub>W1-U1</sub></th></tr><tr><td>6,2 MΩ</td><td>5,4 MΩ</td><td>3,9 MΩ</td><td>6,9 MΩ</td><td>4,4 MΩ</td><td>4,8 MΩ</td></tr></table>"
+],
+[
+"Jaki będzie skutek zasilenia silnika asynchronicznego o częstotliwości znamionowej 50 Hz z sieci 60 Hz?",
+[
+"Wzrost prędkości obrotowej",
+"Spadek prędkości obrotowej",
+"Zmiana kierunku obrotów",
+"Uszkodzenie wirnika"
+],
+"n = 60 · f / p – przy 60 Hz prędkość rośnie."
+],
+[
+"Uszkodzenie izolacji uzwojenia pracującego przekładnika może nastąpić po rozwarciu zacisków jego strony",
+[
+"wtórnej przekładnika prądowego",
+"pierwotnej przekładnika napięciowego",
+"wtórnej przekładnika napięciowego",
+"pierwotnej przekładnika prądowego"
+],
+"Rozwarta strona wtórna przekładnika prądowego daje wysokie napięcie i przebicie izolacji."
+],
+[
+"Który przyrząd pozwala najdokładniej zmierzyć rezystancję uzwojenia komutacyjnego prądnicy obcowzbudnej prądu stałego dużej mocy?",
+[
+"Mostek Thomsona",
+"Mostek Wheatstone’a",
+"Omomierz analogowy",
+"Omomierz cyfrowy"
+],
+"Mostek Thomsona (podwójny) służy do dokładnego pomiaru bardzo małych rezystancji."
+],
+[
+"Które urządzenia są najmniej wrażliwe na wyższe harmoniczne napięcia i prądu zasilającego?",
+[
+"Piece grzewcze",
+"Transformatory",
+"Silniki indukcyjne",
+"Lampy wyładowcze"
+],
+"Piece grzewcze to odbiorniki rezystancyjne, na które harmoniczne prawie nie wpływają."
+],
+[
+"Jak wpłynie na pracę transformatora wymiana uzwojenia pierwotnego na wykonane drutem o dwukrotnie większym przekroju i tej samej liczbie zwojów?",
+[
+"Zwiększy się sprawność transformatora.",
+"Zmniejszy się moc pobierana z uzwojenia wtórnego.",
+"Zmniejszy się napięcie wtórne.",
+"Zwiększy się napięcie wtórne."
+],
+"Grubszy drut to mniejsza rezystancja i mniejsze straty w miedzi."
+],
+[
+"Jak zmienią się parametry napięcia prądnicy synchronicznej zasilającej wydzieloną sieć, jeżeli wzrośnie prędkość obrotowa turbiny, a prąd wzbudzenia pozostanie bez zmian?",
+[
+"Wartość i częstotliwość napięcia wzrosną",
+"Wartość i częstotliwość napięcia zmaleją",
+"Wartość wzrośnie, a częstotliwość zmaleje",
+"Wartość zmaleje, a częstotliwość wzrośnie"
+],
+"Napięcie indukowane i częstotliwość rosną wraz z prędkością obrotową."
+],
+[
+"Jak zwiększyć moc bierną indukcyjną oddawaną do sieci przez prądnicę synchroniczną w elektrowni przy niezmienionej mocy czynnej?",
+[
+"Zwiększając prąd wzbudzenia",
+"Zmniejszając moment napędowy",
+"Zmniejszając prąd wzbudzenia",
+"Zwiększając moment napędowy"
+],
+"Przewzbudzenie prądnicy synchronicznej zwiększa oddawaną moc bierną indukcyjną."
+],
+[
+"Okresowe pomiary urządzeń elektrycznych, określające ich stan techniczny pod względem niezawodności i bezpieczeństwa, wykonuje się",
+[
+"podczas eksploatacji.",
+"po awarii.",
+"po modernizacji.",
+"u wytwórcy."
+],
+"Pomiary okresowe wykonuje się w czasie eksploatacji urządzenia."
+],
+[
+"Po załączeniu grzejnika zabezpieczenie nadprądowe działa natychmiast, a rezystancja odłączonego grzejnika między zaciskami L i N wynosi praktycznie 0 Ω. Co jest przyczyną?",
+[
+"zwarcie w grzałce",
+"przerwa w przewodzie fazowym",
+"przerwa w przewodzie neutralnym",
+"zwarcie przewodu ochronnego z obudową"
+],
+"Rezystancja około 0 Ω między L i N oznacza zwarcie w grzałce."
+],
+[
+"Silnik szeregowy prądu stałego pracuje dorywczo. Co jest najczęstszą przyczyną braku reakcji silnika po włączeniu napięcia?",
+[
+"Przerwa w obwodzie twornika",
+"Nieodpowiednio dobrane szczotki",
+"Zabrudzony komutator",
+"Wystająca izolacja między wycinkami komutatora"
+],
+"Przerwa w tworniku (np. zużyte szczotki) uniemożliwia przepływ prądu przez silnik."
+],
+[
+"Która prądnica tachometryczna, oprócz pomiaru prędkości obrotowej, pozwala określić także kierunek obrotów?",
+[
+"Prądu stałego",
+"Synchroniczna",
+"Dwufazowa z wirnikiem kubkowym",
+"Dwufazowa z wirnikiem klatkowym"
+],
+"Tachoprądnica prądu stałego zmienia biegunowość napięcia przy zmianie kierunku obrotów."
+],
+[
+"Jaki jest minimalny prąd pomiarowy wymagany przy pomiarze ciągłości przewodu ochronnego?",
+[
+"200 mA",
+"500 mA",
+"400 mA",
+"100 mA"
+],
+"Ciągłość przewodów ochronnych mierzy się prądem co najmniej 200 mA."
+],
+[
+"Jaką czynność wykonuje się podczas oględzin instalacji elektrycznej w budynku mieszkalnym przed oddaniem go do użytku?",
+[
+"Ocenę prawidłowego doboru przekroju przewodów",
+"Sprawdzenie czasu samoczynnego wyłączenia zasilania",
+"Pomiar rezystancji izolacji instalacji",
+"Próbę ciągłości przewodów ochronnych i połączeń wyrównawczych"
+],
+"Dobór przekroju przewodów ocenia się wzrokowo podczas oględzin; pozostałe czynności to pomiary."
+],
+[
+"Jaki będzie skutek dołączenia baterii kondensatorów równolegle do zacisków silnika asynchronicznego?",
+[
+"Pobór mocy biernej z sieci się zmniejszy",
+"Napięcie na zaciskach silnika się zmniejszy",
+"Częstotliwość prądu w silniku wzrośnie",
+"Pobór mocy czynnej z sieci wzrośnie"
+],
+"Kondensatory dostarczają moc bierną na miejscu, więc mniej jej płynie z sieci."
+],
+[
+"Które mierniki stosuje się do wyznaczenia rezystancji uzwojeń transformatora średniej mocy metodą techniczną?",
+[
+"Amperomierz i woltomierz.",
+"Amperomierz i watomierz.",
+"Woltomierz i omomierz.",
+"Woltomierz i watomierz."
+],
+"Metoda techniczna to pomiar napięcia i prądu, a następnie obliczenie R = U / I."
+]
+];
+var order=[],cur=0,ans=[],sel=-1,name="",running=false,exits=0,away=0,leftAt=0,lastOut=0,attempt=0,t0=0;
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+var $=function(id){return document.getElementById(id)};
+function norm(n){return n.trim().replace(/\s+/g," ")}
+var SES=(new URLSearchParams((location.hash||"").replace(/^#/,""))).get("s")||"";if(!/^[A-Za-z0-9]{6,24}$/.test(SES))SES="";
+var lastResult=null;
+$("conn").innerHTML=SES?'<span class="good">✓ Połączono z ekranem nauczyciela – wynik zostanie wysłany automatycznie.</span>':'<span class="wrong">Brak połączenia z nauczycielem – zeskanuj kod QR z ekranu w klasie.</span>';
+var API="https://script.google.com/macros/s/AKfycbztOLCMe2kysjvXU0TeJQAY1poZCJ5jqDruOevaZhcwzhLrjuIumjeMU3o9pIIIEiobqw/exec",TEST="ele05_pom";
+function verify(o){return new Promise(function(r){setTimeout(r,2500)}).then(function(){return fetch(API+"?s="+SES,{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){return (j.rows||[]).some(function(x){return x.ts===o.ts&&x.t===o.t})})}).catch(function(){return false})}
+function send(o){if(!SES)return Promise.resolve(false);o.n=name;o.a=attempt;o.ts=Date.now();o.s=SES;o.test=TEST;var b=JSON.stringify(o);
+return fetch(API,{method:"POST",body:b}).then(function(r){return r.json()}).then(function(j){return !!(j&&j.ok)}).catch(function(){return fetch(API,{method:"POST",mode:"no-cors",body:b}).then(function(){return verify(o)}).catch(function(){return false})})}
+function sendResult(){var el=$("sent");el.className="exits";el.textContent="Wysyłanie wyniku…";$("resend").classList.add("hidden");
+if(!SES){el.className="exits nz";el.textContent="Wynik nie został wysłany (brak połączenia z nauczycielem). Pokaż ten ekran nauczycielowi.";return}
+send(lastResult).then(function(ok){el.className="exits "+(ok?"z":"nz");el.textContent=ok?"✓ Wynik wysłany do nauczyciela":"Nie udało się wysłać wyniku. Sprawdź internet i spróbuj ponownie.";if(!ok)$("resend").classList.remove("hidden")})}
+$("resend").onclick=sendResult;
+$("name").addEventListener("input",function(){$("go").disabled=norm(this.value).length<3});
+$("go").onclick=start;$("again").onclick=function(){$("result").classList.add("hidden");$("start").classList.remove("hidden");window.scrollTo(0,0)};
+function start(){name=norm($("name").value);running=true;exits=0;away=0;leftAt=0;attempt++;t0=Date.now();order=shuffle(Q.map(function(q,i){return{q:i,o:shuffle([0,1,2,3])}}));cur=0;ans=[];
+$("start").classList.add("hidden");$("quiz").classList.remove("hidden");send({t:"start"});show()}
+function show(){var it=order[cur],q=Q[it.q];sel=-1;$("next").disabled=true;
+$("next").textContent=cur==order.length-1?"Zakończ test":"Dalej";
+$("count").textContent="Pytanie "+(cur+1)+" z "+order.length;$("bar").style.width=(cur/order.length*100)+"%";
+$("qtext").textContent=q[0];$("qtab").innerHTML=q[3]||"";var box=$("opts");box.innerHTML="";
+it.o.forEach(function(oi,k){var b=document.createElement("button");b.className="opt";b.textContent=String.fromCharCode(65+k)+". "+q[1][oi];
+b.onclick=function(){sel=oi;[].forEach.call(box.children,function(c){c.classList.remove("sel")});b.classList.add("sel");$("next").disabled=false};box.appendChild(b)});window.scrollTo(0,0)}
+$("next").onclick=function(){ans.push(sel);cur++;if(cur<order.length)show();else finish()};
+function finish(){running=false;$("warn").classList.add("hidden");var ok=0,html="";order.forEach(function(it,i){var q=Q[it.q],g=ans[i]===0;if(g)ok++;
+html+='<div class="item"><b>'+(i+1)+". "+q[0]+'</b>'+(q[3]||'')+(g?'<span class="good">Dobrze:</span> '+q[1][0]:'<span class="wrong">Twoja odpowiedź:</span> '+q[1][ans[i]]+'<br><span class="good">Poprawna:</span> '+q[1][0])+(q[2]?'<div class="expl">'+q[2]+'</div>':'')+'</div>'});
+var n=order.length,p=Math.round(ok/n*100),gr=p>=91?"bardzo dobry (5)":p>=75?"dobry (4)":p>=50?"dostateczny (3)":p>=30?"dopuszczający (2)":"niedostateczny (1)";
+var d=new Date();$("who").textContent=name+" · "+d.toLocaleDateString("pl-PL")+" "+d.toLocaleTimeString("pl-PL",{hour:"2-digit",minute:"2-digit"});
+$("score").textContent=ok+" / "+n+" ("+p+"%)";$("grade").textContent="Ocena: "+gr;$("review").innerHTML="<h3>Twoje odpowiedzi</h3>"+html;
+var ex=$("exits");ex.className="exits "+(exits?"nz":"z");ex.textContent=exits?"Wyjścia z testu: "+exits+" (łącznie poza testem: "+Math.round(away/1000)+" s)":"Wyjścia z testu: 0";
+var mins=Math.floor((Date.now()-t0)/60000),secs=Math.round((Date.now()-t0)/1000)%60;$("extra").textContent="Podejście nr "+attempt+" · czas rozwiązywania: "+mins+" min "+secs+" s";
+var wrong=[];order.forEach(function(it,i){if(ans[i]!==0)wrong.push(it.q+1)});
+lastResult={t:"end",ok:ok,of:n,p:p,g:gr,e:exits,aw:Math.round(away/1000),d:Math.round((Date.now()-t0)/1000),w:wrong};sendResult();
+$("quiz").classList.add("hidden");$("result").classList.remove("hidden");window.scrollTo(0,0)}
+function out(){if(!running||leftAt)return;var n=Date.now();if(n-lastOut<1500)return;lastOut=n;leftAt=n;exits++;send({t:"exit",e:exits})}
+function back(){if(!running||!leftAt)return;away+=Date.now()-leftAt;leftAt=0;var w=$("warn");w.textContent="Wykryto wyjście z testu ("+exits+"). Zostanie to pokazane w wyniku.";w.classList.remove("hidden");clearTimeout(w._t);w._t=setTimeout(function(){w.classList.add("hidden")},4000)}
+document.addEventListener("visibilitychange",function(){if(document.hidden)out();else back()});
+window.addEventListener("blur",out);window.addEventListener("focus",back);
+window.addEventListener("pagehide",out);
+window.addEventListener("beforeunload",function(e){if(running){e.preventDefault();e.returnValue=""}});
+</script>
+</body>
+</html>
