@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test ELE.02: Zabezpieczenia, RCD, pętla zwarcia, przewody</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:#F4F1EA;color:#14213D;line-height:1.45}
+.wrap{max-width:640px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:24px;margin:8px 0 4px}
+.sub{color:#4A5468;font-size:15px;margin:0 0 20px}
+.card{background:#fff;border-radius:14px;padding:20px;box-shadow:0 1px 3px rgba(20,33,61,.12);border-top:6px solid #F2A541}
+label.f{display:block;font-weight:600;margin:0 0 6px}
+input[type=text]{width:100%;font-size:17px;padding:12px;border:2px solid #D9D3C4;border-radius:10px}
+button{font:inherit;cursor:pointer}
+.btn{display:block;width:100%;margin-top:16px;padding:14px;font-size:17px;font-weight:700;border:0;border-radius:12px;background:#14213D;color:#fff}
+.btn:disabled{background:#B8C0D0}
+.btn.sec{background:#fff;color:#14213D;border:2px solid #14213D}
+.prog{height:8px;background:#E3DED2;border-radius:4px;overflow:hidden;margin-bottom:8px}
+.prog div{height:100%;background:#F2A541;width:0}
+.count{font-size:14px;color:#4A5468;margin-bottom:12px}
+.q{font-size:19px;font-weight:700;margin:0 0 16px}
+.opt{display:block;width:100%;text-align:left;margin:0 0 10px;padding:14px;font-size:16px;border:2px solid #D9D3C4;border-radius:12px;background:#FBF9F4;color:#14213D}
+.opt.sel{border-color:#2B6CB0;background:#E3EAF3}
+.opt.ok{border-color:#1F6B3A;background:#E3F2E8}
+.opt.bad{border-color:#9B2C1F;background:#F8E4E1}
+.expl{margin-top:8px;padding:12px;border-left:5px solid #2B6CB0;background:#E3EAF3;border-radius:6px;font-size:15px}
+.score{font-size:44px;font-weight:800;margin:8px 0}
+.grade{font-size:20px;font-weight:700}
+.meta{color:#4A5468;font-size:14px}
+.rev{margin-top:20px}
+.rev .item{border-top:1px solid #E3DED2;padding:12px 0;font-size:15px}
+.rev .item b{display:block;margin-bottom:4px}
+.good{color:#1F6B3A;font-weight:700}.wrong{color:#9B2C1F;font-weight:700}
+.hidden{display:none}
+.t{border-collapse:collapse;margin:0 0 14px;font-size:13px;max-width:100%}.t th,.t td{border:1px solid #B8B1A0;padding:4px 5px;text-align:center}.t th{background:#F4F1EA}
+#qtab,.item{overflow-x:auto}.cap{font-size:13px;color:#4A5468;margin:0 0 6px}
+.warn{position:fixed;left:12px;right:12px;top:12px;z-index:9;background:#9B2C1F;color:#fff;padding:14px 16px;border-radius:12px;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.exits{margin:12px 0 4px;padding:12px;border-radius:10px;font-weight:700}
+.exits.z{background:#E3F2E8;color:#1F6B3A}.exits.nz{background:#F8E4E1;color:#9B2C1F}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>ELE.02 – Zabezpieczenia i przewody</h1>
+<p class="sub">Test jednokrotnego wyboru · 40 pytań · zabezpieczenia nadprądowe, RCD, pętla zwarcia, przewody · przygotuj kalkulator</p>
+
+<div id="start" class="card">
+<label class="f" for="name">Imię i nazwisko</label>
+<input id="name" type="text" autocomplete="name" placeholder="np. Jan Kowalski">
+<p class="meta">Każde pytanie ma jedną poprawną odpowiedź. Po zaznaczeniu odpowiedzi przejdź dalej przyciskiem „Dalej”. Na końcu zobaczysz wynik — pokaż go nauczycielowi.</p>
+<p class="meta"><b>Uwaga:</b> podczas testu nie wychodź z tej strony. Każde przełączenie na inną aplikację, kartę lub ekran główny jest liczone i widoczne w wyniku.</p>
+<p id="conn" class="meta"></p>
+<button id="go" class="btn" disabled>Rozpocznij test</button>
+</div>
+
+<div id="quiz" class="card hidden">
+<div class="prog"><div id="bar"></div></div>
+<div class="count" id="count"></div>
+<p class="q" id="qtext"></p><div id="qtab"></div>
+<div id="opts"></div>
+<button id="next" class="btn" disabled>Dalej</button>
+</div>
+
+<div id="result" class="card hidden">
+<div class="meta" id="who"></div>
+<div class="score" id="score"></div>
+<div class="grade" id="grade"></div>
+<div class="exits" id="exits"></div>
+<div class="meta" id="extra"></div>
+<div id="sent" class="exits hidden"></div>
+<button id="resend" class="btn sec hidden">Wyślij wynik ponownie</button>
+<button id="again" class="btn sec">Rozwiąż ponownie</button>
+<div class="rev" id="review"></div>
+</div>
+</div>
+<div id="warn" class="warn hidden"></div>
+
+<script>
+var Q=[
+[
+"Przeciążenie w instalacji elektrycznej polega na",
+[
+"przekroczeniu maksymalnego prądu znamionowego instalacji.",
+"bezpośrednim połączeniu dwóch faz w systemie.",
+"nagłym wzroście napięcia elektrycznego w sieci powyżej wartości nominalnej.",
+"wystąpieniu w instalacji fali przepięciowej spowodowanej wyładowaniem atmosferycznym."
+],
+"Przeciążenie to długotrwały prąd większy od znamionowego – bez zwarcia i bez przepięcia."
+],
+[
+"Jaką rolę odgrywa wyzwalacz elektromagnetyczny w wyłączniku nadprądowym?",
+[
+"Rozpoznaje zwarcia",
+"Rozpoznaje przeciążenia",
+"Zatrzymuje łuk elektryczny",
+"Napina sprężynę napędu"
+],
+"Wyzwalacz elektromagnetyczny działa natychmiast przy dużych prądach – wykrywa zwarcia. Przeciążenia wykrywa wyzwalacz termobimetalowy."
+],
+[
+"Jaka jest wielkość prądu znamionowego, przy której działają wyzwalacze zwarciowe w wyłącznikach instalacyjnych nadprądowych typu Z?",
+[
+"2 do 3",
+"3 do 5",
+"10 do 20",
+"5 do 10"
+],
+"Charakterystyka Z: wyzwalacz zwarciowy działa przy (2÷3)·In."
+],
+[
+"Zakres działania wyzwalaczy elektromagnetycznych w nadprądowych wyłącznikach instalacyjnych o charakterystyce B mieści się w zakresie",
+[
+"3-5 krotności prądu znamionowego",
+"5-10 krotności prądu znamionowego",
+"10-20 krotności prądu znamionowego",
+"20-30 krotności prądu znamionowego"
+],
+"Charakterystyka B: wyzwalacz zwarciowy działa przy (3÷5)·In."
+],
+[
+"Zakres działania wyzwalaczy elektromagnetycznych w instalacyjnych wyłącznikach nadprądowych dla charakterystyki C mieści się w przedziale",
+[
+"5-10 krotności prądu znamionowego",
+"20-30 krotności prądu znamionowego",
+"3-5 krotności prądu znamionowego",
+"1-20 krotności prądu znamionowego"
+],
+"Charakterystyka C: wyzwalacz zwarciowy działa przy (5÷10)·In."
+],
+[
+"Na podstawie wybranych informacji dobierz wyłącznik nadprądowy do zabezpieczenia obwodu silnika trójfazowego klatkowego o prądzie znamionowym In = 5,5 A?",
+[
+"In = 6 A, charakterystyka C, krotność In = 5 do 10",
+"In = 6 A, charakterystyka B, krotność In = 3 do 5",
+"In = 16 A, charakterystyka C, krotność In = 5 do 10",
+"In = 16 A, charakterystyka B, krotność In = 3 do 5"
+],
+"In = 6 A ≥ 5,5 A. Silnik ma duży prąd rozruchowy, więc charakterystyka C (5÷10)·In, żeby wyłącznik nie zadziałał przy rozruchu."
+],
+[
+"Który z wyłączników nadmiarowo-prądowych należy zastosować do zabezpieczenia instalacji elektrycznej o przewidywanym prądzie zwarciowym Iz = 150 A?",
+[
+"B25",
+"C16",
+"C20",
+"D10"
+],
+"Musi zadziałać natychmiast przy 150 A: B25 → 5·25 = 125 A ≤ 150 A. C16 → 160 A, C20 → 200 A, D10 → 200 A – za dużo."
+],
+[
+"Która zależność musi być spełniona podczas wymiany uszkodzonych przewodów instalacji i ewentualnej zmiany ich zabezpieczeń nadprądowych? (IZ – obciążalność długotrwała przewodu, IN – prąd znamionowy zabezpieczenia, IB – prąd obciążenia przewodu)",
+[
+"IB ≤ IN ≤ IZ",
+"IN ≤ IB ≤ IZ",
+"IB ≤ IZ ≤ IN",
+"IZ ≤ IN ≤ IB"
+],
+"Zasada doboru: IB ≤ IN ≤ IZ – zabezpieczenie nie mniejsze niż prąd obciążenia i nie większe niż obciążalność przewodu."
+],
+[
+"Jakie oznaczenie powinna posiadać wkładka topikowa do ochrony przewodów przed skutkami zwarć i przeciążeń w obwodzie jednofazowego elektrycznego bojlera o parametrach znamionowych: PN = 3 kW, UN = 230 V?",
+[
+"gG 16 A",
+"aM 20 A",
+"aM 16 A",
+"gG 20 A"
+],
+"I = 3000/230 ≈ 13 A → najbliższa większa wkładka 16 A. gG – wkładka ogólnego przeznaczenia do ochrony przewodów (aM jest do silników)."
+],
+[
+"Jakie urządzenie powinno zastąpić bezpieczniki topikowe 25 A, które chronią obwody silnika trójfazowego?",
+[
+"S193C25",
+"S193B25",
+"S191C25",
+"S191B25"
+],
+"Obwód trójfazowy → S193 (3 bieguny), silnik → charakterystyka C, prąd jak bezpieczników → C25."
+],
+[
+"Jakim z podanych wyłączników nadprądowych można zamienić bezpieczniki typu gG w obwodzie 3/N/PE ~ 400/230 V 50 Hz, który zasila trójfazowy rezystancyjny grzejnik elektryczny o mocy znamionowej 7kW?",
+[
+"S193B16",
+"S194B10",
+"S193B10",
+"S192B16"
+],
+"I = 7000/(√3·400) ≈ 10,1 A → 16 A; obwód trójfazowy → S193; grzejnik rezystancyjny → charakterystyka B."
+],
+[
+"Jakiego wyłącznika nadprądowego powinno się zastosować do ochrony obwodu jednofazowego instalacji elektrycznej z napięciem 230 V, który zasila grzejnik oporowy o mocy 1600 W?",
+[
+"B10",
+"B16",
+"C10",
+"C16"
+],
+"I = 1600/230 ≈ 7 A → 10 A; obciążenie rezystancyjne bez prądu rozruchowego → charakterystyka B."
+],
+[
+"W instalacji zasilanej napięciem 400/230 V obwód chroniony jest przez wyłącznik nadprądowy typu S-303 CLS6-C10/3. Jaką maksymalną moc można zastosować dla klimatyzatora trójfazowego w tej instalacji?",
+[
+"6,9 kW",
+"9,6 kW",
+"5,9 kW",
+"3,9 kW"
+],
+"P = √3·U·I = 1,732·400·10 ≈ 6,9 kW."
+],
+[
+"Posługując się tabelą, dobierz wyłącznik nadmiarowo-prądowy o największym prądzie znamionowym, który może zabezpieczać obwód jednofazowy wykonany przewodami 1,5 mm² ułożonymi w sposób B2.",
+[
+"B16",
+"C6",
+"B6",
+"B20"
+],
+"Obwód jednofazowy → 2 obciążone żyły. Dla 1,5 mm² w sposobie B2 obciążalność = 17,5 A. Największy wyłącznik nie większy niż 17,5 A to B16.",
+"<div class=\"cap\">Obciążalność długotrwała I [A] przewodów Cu w izolacji PVC, 25 °C (2 / 3 – liczba obciążonych żył)</div><table class=\"t\"><tr><th rowspan=2>mm²</th><th colspan=2>A1</th><th colspan=2>A2</th><th colspan=2>B1</th><th colspan=2>B2</th><th colspan=2>C</th><th colspan=2>E</th></tr><tr><th>2</th><th>3</th><th>2</th><th>3</th><th>2</th><th>3</th><th>2</th><th>3</th><th>2</th><th>3</th><th>2</th><th>3</th></tr><tr><td>1,5</td><td>15,5</td><td>14,5</td><td>15,5</td><td>14</td><td>18,5</td><td>16,5</td><td>17,5</td><td>16</td><td>21</td><td>18,5</td><td>23</td><td>19,5</td></tr><tr><td>2,5</td><td>21</td><td>19</td><td>18,5</td><td>19,5</td><td>25</td><td>22</td><td>24</td><td>21</td><td>29</td><td>25</td><td>32</td><td>27</td></tr><tr><td>4</td><td>28</td><td>25</td><td>27</td><td>24</td><td>34</td><td>30</td><td>32</td><td>29</td><td>28</td><td>34</td><td>42</td><td>36</td></tr></table>"
+],
+[
+"Jakie z wymienionych usterek w obwodzie odbiorczym instalacji elektrycznej powinno spowodować automatyczne odcięcie napięcia przez wyłącznik różnicowoprądowy?",
+[
+"Upływ prądu",
+"Skok napięcia",
+"Przeciążenie obwodu",
+"Zwarcie międzyfazowe"
+],
+"RCD reaguje na różnicę prądów w L i N, czyli na upływ prądu (np. do PE lub przez człowieka)."
+],
+[
+"Naciśnięcie przycisku TEST na wyłączniku różnicowoprądowym, imituje",
+[
+"upływ prądu",
+"przeciążenie",
+"przepięcie",
+"uszkodzenie przewodu"
+],
+"Przycisk TEST przepuszcza prąd z pominięciem przekładnika – symuluje upływ prądu."
+],
+[
+"Przy jakiej wartości prądu różnicowego zmiennego sinusoidalnie nie powinien zadziałać sprawny wyłącznik różnicowoprądowy typu AC o prądzie IΔN = 30 mA?",
+[
+"IΔ = 10 mA",
+"IΔ = 20 mA",
+"IΔ = 30 mA",
+"IΔ = 40 mA"
+],
+"Sprawny RCD musi zadziałać w przedziale (0,5÷1)·IΔn = 15÷30 mA. Przy 10 mA nie może zadziałać."
+],
+[
+"Wyłącznik różnicowoprądowy oznaczony jako EFI-4 40/0,03 posiada znamionowy prąd różnicowy",
+[
+"0,03 A oraz znamionowy prąd ciągły 40 A",
+"0,03 mA oraz znamionowy prąd ciągły 40 mA",
+"0,03 mA oraz napięcie znamionowe 40 V",
+"0,03 A oraz napięcie znamionowe 40 V"
+],
+"40 – prąd znamionowy ciągły 40 A, 0,03 – znamionowy prąd różnicowy 0,03 A = 30 mA."
+],
+[
+"W instalacji domowej jako dodatkowy element zabezpieczający przed porażeniem prądem powinno się użyć wyłącznika różnicowoprądowego o wartościach prądu różnicowego",
+[
+"30 mA",
+"100 mA",
+"10 mA",
+"300 mA"
+],
+"Ochrona uzupełniająca wymaga RCD wysokoczułego: IΔn ≤ 30 mA."
+],
+[
+"W systemie sieciowym typu TT wyłączenie zasilania przeprowadzane jest przy pomocy urządzenia ochronnego różnicowoprądowego. Aby ochrona była skuteczna, konieczne jest spełnienie następującej zależności",
+[
+"RA ∙ IΔn ≤ UL",
+"RA ∙ IΔn > UL",
+"RA ∙ IΔn < UL",
+"RA ∙ IΔn ≥ UL"
+],
+"W układzie TT: RA·IΔn ≤ UL (UL = 50 V AC)."
+],
+[
+"Zmierzono różnicowe prądy zadziałania dwóch wyłączników EFI-2-25/003 (wyniki w tabeli). Zmierzony prąd zadziałania powinien wynosić (0,5 ÷ 1)·IΔN. Oceń wyłączniki.",
+[
+"Oba sprawne.",
+"Oba niesprawne.",
+"1 - sprawny, 2 - niesprawny.",
+"1 - niesprawny, 2 - sprawny."
+],
+"Wymagany przedział (0,5÷1)·30 mA = 15÷30 mA. 15 mA i 25 mA mieszczą się w nim – oba sprawne.",
+"<table class=\"t\"><tr><th>Wyłącznik</th><th>Zmierzony IΔ, mA</th></tr><tr><td>1</td><td>15</td></tr><tr><td>2</td><td>25</td></tr></table>"
+],
+[
+"Podłączenie odbiornika II klasy ochronności do gniazda z bolcem ochronnym skutkuje zadziałaniem wyłącznika różnicowoprądowego, natomiast podłączenie do innego gniazda w tym samym obwodzie nie wywołuje reakcji zabezpieczenia, a odbiornik działa normalnie. Jakiego rodzaju usterkę można stwierdzić w pierwszym gnieździe?",
+[
+"Zamieniony przewód ochronny z neutralnym",
+"Odłączony przewód ochronny",
+"Uszkodzona izolacja przewodu fazowego",
+"Zamieniony przewód fazowy z neutralnym"
+],
+"Odbiornik II klasy nie ma przewodu PE, więc zadziałanie RCD oznacza, że prąd N płynie przewodem PE – zamieniono PE z N w gnieździe."
+],
+[
+"W prawidłowo działającej instalacji elektrycznej w kuchni wymieniono uszkodzone gniazdo wtykowe. Po uruchomieniu odbiornika zadziałał wyłącznik różnicowoprądowy. Jaki błąd wystąpił przy montażu gniazda?",
+[
+"Zamieniono zacisk przewodu ochronnego z neutralnym",
+"Nie podłączono przewodu ochronnego",
+"Zamieniono zacisk przewodu fazowego z neutralnym",
+"Nie podłączono przewodu neutralnego"
+],
+"Prąd wraca przewodem PE zamiast N, z pominięciem RCD – różnica prądów powoduje zadziałanie."
+],
+[
+"W trakcie korzystania z instalacji elektrycznej często dochodzi do zadziałania wyłącznika różnicowoprądowego. Jakie mogą być przyczyny tej usterki?",
+[
+"Częściowe zwarcie w instalacji elektrycznej pomiędzy przewodem L a PE",
+"Użycie wyłącznika o zbyt długim czasie reakcji",
+"Zwarcie w instalacji elektrycznej pomiędzy przewodem L a N",
+"Wykorzystywanie urządzeń o zbyt dużej mocy"
+],
+"Częściowe zwarcie L–PE to upływ prądu do PE, na który reaguje RCD. Zwarcie L–N i przeciążenie wyłącza wyłącznik nadprądowy."
+],
+[
+"Kontrolując warunek automatycznego wyłączenia zasilania jako element ochrony przed porażeniem w systemach TN-S, realizowanego przez nadprądowy wyłącznik instalacyjny, oprócz pomiaru impedancji pętli zwarcia konieczne jest określenie dla zastosowanego wyłącznika",
+[
+"wartości prądu wyłączającego",
+"maksymalnej wielkości prądu zwarciowego",
+"progu zadziałania wyzwalacza przeciążeniowego",
+"czasu działania wyzwalacza zwarciowego"
+],
+"Oprócz Zs trzeba znać prąd Ia zapewniający szybkie zadziałanie wyłącznika (np. 5·In dla B), żeby sprawdzić Zs·Ia ≤ U0."
+],
+[
+"Warunkiem automatycznego odłączenia zasilania w systemach typu TN jest relacja (UO - napięcie nominalne w V; Ia - wartość prądu w A, zapewniająca natychmiastowe, automatyczne zadziałanie urządzenia ochronnego; Zs - impedancja pętli zwarciowej w Ω)",
+[
+"UO > Zs ∙ Ia",
+"UO < Zs ∙ 2Ia",
+"UO < Zs ∙ Ia",
+"UO > Zs ∙ 2Ia"
+],
+"Warunek samoczynnego wyłączenia w TN: Zs·Ia ≤ U0, czyli U0 ≥ Zs·Ia."
+],
+[
+"Jaką maksymalną wartość impedancji pętli zwarcia należy przyjąć w trójfazowym układzie elektrycznym o napięciu 230/400 V, aby zabezpieczenie przeciwporażeniowe działało prawidłowo w przypadku uszkodzenia izolacji, zakładając, że zasilanie tego obwodu ma być odłączone przez instalacyjny wyłącznik nadprądowy B20?",
+[
+"2,30 Ω",
+"0,56 Ω",
+"1,15 Ω",
+"3,83 Ω"
+],
+"Ia = 5·20 = 100 A (B). Zs ≤ U0/Ia = 230/100 = 2,30 Ω."
+],
+[
+"Jaką wartość maksymalnej dopuszczalnej impedancji pętli zwarcia należy zastosować w trójfazowym obwodzie elektrycznym o napięciu znamionowym 230/400 V, aby ochrona przeciwporażeniowa była skuteczna w przypadku uszkodzenia izolacji, przy założeniu, że wyłączenie zasilania będzie realizowane przez instalacyjny wyłącznik nadprądowy C20?",
+[
+"1,15 Ω",
+"2,00 Ω",
+"3,83 Ω",
+"2,30 Ω"
+],
+"Ia = 10·20 = 200 A (C). Zs ≤ 230/200 = 1,15 Ω."
+],
+[
+"Jaka maksymalna wartość impedancji pętli zwarcia może wystąpić w trójfazowym układzie elektrycznym o napięciu znamionowym 230/400 V, aby ochrona przeciwporażeniowa była skuteczna w przypadku uszkodzenia izolacji, wiedząc, że zasilanie tego układu ma przerwać instalacyjny wyłącznik nadprądowy B10?",
+[
+"4,6 Ω",
+"2,3 Ω",
+"7,7 Ω",
+"8,0 Ω"
+],
+"Ia = 5·10 = 50 A (B). Zs ≤ 230/50 = 4,6 Ω."
+],
+[
+"Jakim symbolem oznacza się przewód jednożyłowy z żyłą wykonaną z drutu aluminiowego, w izolacji PCV, o przekroju żyły 2,5 mm²?",
+[
+"ADY 2,5 mm²",
+"ALY 2,5 mm²",
+"YLY 2,5 mm²",
+"YDY 2,5 mm²"
+],
+"A – aluminium, D – drut, Y – izolacja polwinitowa (PVC)."
+],
+[
+"Który z wymienionych symboli literowych odnosi się do przewodu samonośnego?",
+[
+"AsXSn",
+"YKY",
+"OMY",
+"GsLGs"
+],
+"AsXSn – przewód samonośny (As) w izolacji z polietylenu usieciowanego (X)."
+],
+[
+"Który z poniższych przewodów jest przeznaczony do stosowania na zewnątrz budynków?",
+[
+"YKY",
+"YDY",
+"LNY",
+"NYM"
+],
+"YKY to kabel – można go układać na zewnątrz i w ziemi. YDY i NYM to przewody do budynków."
+],
+[
+"Jakie oznaczenie literowe odnosi się do przewodu przeznaczonego do zasilania mobilnych odbiorników?",
+[
+"OMY",
+"LY",
+"YDY",
+"YAKY"
+],
+"OMY – przewód oponowy mieszkalny, do zasilania odbiorników ruchomych."
+],
+[
+"Które z oznaczeń określa przewód przeznaczony do wykonania obwodu jednofazowych gniazd wtyczkowych w instalacji wtynkowej w sieci TN-S?",
+[
+"YDYtżo 3 × 2,5 mm²",
+"YDYt 2 × 2,5 mm²",
+"YDYp 2 × 1,5 mm²",
+"YLYżo 3 × 1,5 mm²"
+],
+"Gniazda 1-fazowe w TN-S → 3 żyły (L, N, PE z żyłą żółto-zieloną „żo”), przekrój 2,5 mm², wtynkowy „t”."
+],
+[
+"Z oznaczenia kabla YDYp 3x1 mm² 300/500 V wynika, że maksymalne wartości skuteczne napięć pomiędzy żyłą przewodu a ziemią oraz pomiędzy poszczególnymi żyłami wynoszą odpowiednio",
+[
+"300 V i 500 V",
+"200 V i 500 V",
+"500 V i 300 V",
+"200 V i 300 V"
+],
+"Oznaczenie U0/U: 300 V – między żyłą a ziemią, 500 V – między żyłami."
+],
+[
+"Jakie minimalne napięcie znamionowe może posiadać izolacja przewodów używanych w sieci trójfazowej o niskim napięciu 230/400 V?",
+[
+"300/500 V",
+"300/300 V",
+"100/100 V",
+"450/750 V"
+],
+"W sieci 230/400 V izolacja przewodów musi mieć co najmniej 300/500 V."
+],
+[
+"Jaki jest minimalny dopuszczalny przekrój przewodów miedzianych stosowanych w budynkach jako wewnętrzne linie zasilające (WLZ)?",
+[
+"10 mm²",
+"6 mm²",
+"4 mm²",
+"16 mm²"
+],
+"Minimalny przekrój miedzianej WLZ w budynku to 10 mm²."
+],
+[
+"Wyznacz minimalny przekrój żył miedzianych przewodu, kierując się kryterium obciążalności długotrwałej, przy maksymalnej dopuszczalnej gęstości prądu wynoszącej 8 A/mm², dla odbiornika o prądzie znamionowym 15,5 A.",
+[
+"2,5 mm²",
+"4 mm²",
+"1,5 mm²",
+"6 mm²"
+],
+"S = 15,5/8 ≈ 1,94 mm² → najbliższy większy przekrój znormalizowany to 2,5 mm²."
+],
+[
+"Jaka jest wymagana wartość rezystancji izolacji przewodów przy pomiarach odbiorczych instalacji elektrycznej o napięciu znamionowym badanego obwodu U ≤ 500 V?",
+[
+"≥ 1 MΩ",
+"≥ 0,5 MΩ",
+"< 0,5 MΩ",
+"< 1 MΩ"
+],
+"Dla obwodów do 500 V (pomiar napięciem 500 V DC) wymagana rezystancja izolacji to ≥ 1 MΩ."
+],
+[
+"Montaż gniazda wtykowego pozbawionego styku ochronnego oraz podłączenie do niego urządzenia elektrycznego klasy I ochronności może prowadzić do",
+[
+"zagrożenia porażeniem prądem elektrycznym",
+"zwarcia w obwodzie elektrycznym",
+"przeciążenia obwodu elektrycznego",
+"uszkodzenia podłączonego urządzenia elektrycznego"
+],
+"Urządzenie klasy I ma obudowę połączoną z PE. Bez styku ochronnego przy uszkodzeniu izolacji obudowa będzie pod napięciem."
+]
+];
+var order=[],cur=0,ans=[],sel=-1,name="",running=false,exits=0,away=0,leftAt=0,lastOut=0,attempt=0,t0=0;
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+var $=function(id){return document.getElementById(id)};
+function norm(n){return n.trim().replace(/\s+/g," ")}
+var SES=(new URLSearchParams((location.hash||"").replace(/^#/,""))).get("s")||"";if(!/^[A-Za-z0-9]{6,24}$/.test(SES))SES="";
+var lastResult=null;
+$("conn").innerHTML=SES?'<span class="good">✓ Połączono z ekranem nauczyciela – wynik zostanie wysłany automatycznie.</span>':'<span class="wrong">Brak połączenia z nauczycielem – zeskanuj kod QR z ekranu w klasie.</span>';
+function send(o){if(!SES)return Promise.resolve(false);o.n=name;o.a=attempt;o.ts=Date.now();
+return fetch("https://ntfy.sh/e23-"+SES,{method:"POST",body:JSON.stringify(o)}).then(function(r){return r.ok}).catch(function(){return false})}
+function sendResult(){var el=$("sent");el.className="exits";el.textContent="Wysyłanie wyniku…";$("resend").classList.add("hidden");
+if(!SES){el.className="exits nz";el.textContent="Wynik nie został wysłany (brak połączenia z nauczycielem). Pokaż ten ekran nauczycielowi.";return}
+send(lastResult).then(function(ok){el.className="exits "+(ok?"z":"nz");el.textContent=ok?"✓ Wynik wysłany do nauczyciela":"Nie udało się wysłać wyniku. Sprawdź internet i spróbuj ponownie.";if(!ok)$("resend").classList.remove("hidden")})}
+$("resend").onclick=sendResult;
+$("name").addEventListener("input",function(){$("go").disabled=norm(this.value).length<3});
+$("go").onclick=start;$("again").onclick=function(){$("result").classList.add("hidden");$("start").classList.remove("hidden");window.scrollTo(0,0)};
+function start(){name=norm($("name").value);running=true;exits=0;away=0;leftAt=0;attempt++;t0=Date.now();order=shuffle(Q.map(function(q,i){return{q:i,o:shuffle([0,1,2,3])}}));cur=0;ans=[];
+$("start").classList.add("hidden");$("quiz").classList.remove("hidden");send({t:"start"});show()}
+function show(){var it=order[cur],q=Q[it.q];sel=-1;$("next").disabled=true;
+$("next").textContent=cur==order.length-1?"Zakończ test":"Dalej";
+$("count").textContent="Pytanie "+(cur+1)+" z "+order.length;$("bar").style.width=(cur/order.length*100)+"%";
+$("qtext").textContent=q[0];$("qtab").innerHTML=q[3]||"";var box=$("opts");box.innerHTML="";
+it.o.forEach(function(oi,k){var b=document.createElement("button");b.className="opt";b.textContent=String.fromCharCode(65+k)+". "+q[1][oi];
+b.onclick=function(){sel=oi;[].forEach.call(box.children,function(c){c.classList.remove("sel")});b.classList.add("sel");$("next").disabled=false};box.appendChild(b)});window.scrollTo(0,0)}
+$("next").onclick=function(){ans.push(sel);cur++;if(cur<order.length)show();else finish()};
+function finish(){running=false;$("warn").classList.add("hidden");var ok=0,html="";order.forEach(function(it,i){var q=Q[it.q],g=ans[i]===0;if(g)ok++;
+html+='<div class="item"><b>'+(i+1)+". "+q[0]+'</b>'+(q[3]||'')+(g?'<span class="good">Dobrze:</span> '+q[1][0]:'<span class="wrong">Twoja odpowiedź:</span> '+q[1][ans[i]]+'<br><span class="good">Poprawna:</span> '+q[1][0])+(q[2]?'<div class="expl">'+q[2]+'</div>':'')+'</div>'});
+var n=order.length,p=Math.round(ok/n*100),gr=p>=91?"bardzo dobry (5)":p>=75?"dobry (4)":p>=50?"dostateczny (3)":p>=30?"dopuszczający (2)":"niedostateczny (1)";
+var d=new Date();$("who").textContent=name+" · "+d.toLocaleDateString("pl-PL")+" "+d.toLocaleTimeString("pl-PL",{hour:"2-digit",minute:"2-digit"});
+$("score").textContent=ok+" / "+n+" ("+p+"%)";$("grade").textContent="Ocena: "+gr;$("review").innerHTML="<h3>Twoje odpowiedzi</h3>"+html;
+var ex=$("exits");ex.className="exits "+(exits?"nz":"z");ex.textContent=exits?"Wyjścia z testu: "+exits+" (łącznie poza testem: "+Math.round(away/1000)+" s)":"Wyjścia z testu: 0";
+var mins=Math.floor((Date.now()-t0)/60000),secs=Math.round((Date.now()-t0)/1000)%60;$("extra").textContent="Podejście nr "+attempt+" · czas rozwiązywania: "+mins+" min "+secs+" s";
+var wrong=[];order.forEach(function(it,i){if(ans[i]!==0)wrong.push(it.q+1)});
+lastResult={t:"end",ok:ok,of:n,p:p,g:gr,e:exits,aw:Math.round(away/1000),d:Math.round((Date.now()-t0)/1000),w:wrong};sendResult();
+$("quiz").classList.add("hidden");$("result").classList.remove("hidden");window.scrollTo(0,0)}
+function out(){if(!running||leftAt)return;var n=Date.now();if(n-lastOut<1500)return;lastOut=n;leftAt=n;exits++;send({t:"exit",e:exits})}
+function back(){if(!running||!leftAt)return;away+=Date.now()-leftAt;leftAt=0;var w=$("warn");w.textContent="Wykryto wyjście z testu ("+exits+"). Zostanie to pokazane w wyniku.";w.classList.remove("hidden");clearTimeout(w._t);w._t=setTimeout(function(){w.classList.add("hidden")},4000)}
+document.addEventListener("visibilitychange",function(){if(document.hidden)out();else back()});
+window.addEventListener("blur",out);window.addEventListener("focus",back);
+window.addEventListener("pagehide",out);
+window.addEventListener("beforeunload",function(e){if(running){e.preventDefault();e.returnValue=""}});
+</script>
+</body>
+</html>
