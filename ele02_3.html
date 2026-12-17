@@ -489,8 +489,10 @@ function norm(n){return n.trim().replace(/\s+/g," ")}
 var SES=(new URLSearchParams((location.hash||"").replace(/^#/,""))).get("s")||"";if(!/^[A-Za-z0-9]{6,24}$/.test(SES))SES="";
 var lastResult=null;
 $("conn").innerHTML=SES?'<span class="good">✓ Połączono z ekranem nauczyciela – wynik zostanie wysłany automatycznie.</span>':'<span class="wrong">Brak połączenia z nauczycielem – zeskanuj kod QR z ekranu w klasie.</span>';
-function send(o){if(!SES)return Promise.resolve(false);o.n=name;o.a=attempt;o.ts=Date.now();
-return fetch("https://ntfy.sh/e23-"+SES,{method:"POST",body:JSON.stringify(o)}).then(function(r){return r.ok}).catch(function(){return false})}
+var API="https://script.google.com/macros/s/AKfycbztOLCMe2kysjvXU0TeJQAY1poZCJ5jqDruOevaZhcwzhLrjuIumjeMU3o9pIIIEiobqw/exec",TEST="ele02_3";
+function verify(o){return new Promise(function(r){setTimeout(r,2500)}).then(function(){return fetch(API+"?s="+SES,{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){return (j.rows||[]).some(function(x){return x.ts===o.ts&&x.t===o.t})})}).catch(function(){return false})}
+function send(o){if(!SES)return Promise.resolve(false);o.n=name;o.a=attempt;o.ts=Date.now();o.s=SES;o.test=TEST;var b=JSON.stringify(o);
+return fetch(API,{method:"POST",body:b}).then(function(r){return r.json()}).then(function(j){return !!(j&&j.ok)}).catch(function(){return fetch(API,{method:"POST",mode:"no-cors",body:b}).then(function(){return verify(o)}).catch(function(){return false})})}
 function sendResult(){var el=$("sent");el.className="exits";el.textContent="Wysyłanie wyniku…";$("resend").classList.add("hidden");
 if(!SES){el.className="exits nz";el.textContent="Wynik nie został wysłany (brak połączenia z nauczycielem). Pokaż ten ekran nauczycielowi.";return}
 send(lastResult).then(function(ok){el.className="exits "+(ok?"z":"nz");el.textContent=ok?"✓ Wynik wysłany do nauczyciela":"Nie udało się wysłać wyniku. Sprawdź internet i spróbuj ponownie.";if(!ok)$("resend").classList.remove("hidden")})}
