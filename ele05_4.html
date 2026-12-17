@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test ELE.05: Instalacje, miernictwo, BHP</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:#F4F1EA;color:#14213D;line-height:1.45}
+.wrap{max-width:640px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:24px;margin:8px 0 4px}
+.sub{color:#4A5468;font-size:15px;margin:0 0 20px}
+.card{background:#fff;border-radius:14px;padding:20px;box-shadow:0 1px 3px rgba(20,33,61,.12);border-top:6px solid #F2A541}
+label.f{display:block;font-weight:600;margin:0 0 6px}
+input[type=text]{width:100%;font-size:17px;padding:12px;border:2px solid #D9D3C4;border-radius:10px}
+button{font:inherit;cursor:pointer}
+.btn{display:block;width:100%;margin-top:16px;padding:14px;font-size:17px;font-weight:700;border:0;border-radius:12px;background:#14213D;color:#fff}
+.btn:disabled{background:#B8C0D0}
+.btn.sec{background:#fff;color:#14213D;border:2px solid #14213D}
+.prog{height:8px;background:#E3DED2;border-radius:4px;overflow:hidden;margin-bottom:8px}
+.prog div{height:100%;background:#F2A541;width:0}
+.count{font-size:14px;color:#4A5468;margin-bottom:12px}
+.q{font-size:19px;font-weight:700;margin:0 0 16px}
+.opt{display:block;width:100%;text-align:left;margin:0 0 10px;padding:14px;font-size:16px;border:2px solid #D9D3C4;border-radius:12px;background:#FBF9F4;color:#14213D}
+.opt.sel{border-color:#2B6CB0;background:#E3EAF3}
+.opt.ok{border-color:#1F6B3A;background:#E3F2E8}
+.opt.bad{border-color:#9B2C1F;background:#F8E4E1}
+.expl{margin-top:8px;padding:12px;border-left:5px solid #2B6CB0;background:#E3EAF3;border-radius:6px;font-size:15px}
+.score{font-size:44px;font-weight:800;margin:8px 0}
+.grade{font-size:20px;font-weight:700}
+.meta{color:#4A5468;font-size:14px}
+.rev{margin-top:20px}
+.rev .item{border-top:1px solid #E3DED2;padding:12px 0;font-size:15px}
+.rev .item b{display:block;margin-bottom:4px}
+.good{color:#1F6B3A;font-weight:700}.wrong{color:#9B2C1F;font-weight:700}
+.hidden{display:none}
+.t{border-collapse:collapse;margin:0 0 14px;font-size:13px;max-width:100%}.t th,.t td{border:1px solid #B8B1A0;padding:4px 5px;text-align:center}.t th{background:#F4F1EA}
+#qtab,.item{overflow-x:auto}.cap{font-size:13px;color:#4A5468;margin:0 0 6px}
+.warn{position:fixed;left:12px;right:12px;top:12px;z-index:9;background:#9B2C1F;color:#fff;padding:14px 16px;border-radius:12px;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.exits{margin:12px 0 4px;padding:12px;border-radius:10px;font-weight:700}
+.exits.z{background:#E3F2E8;color:#1F6B3A}.exits.nz{background:#F8E4E1;color:#9B2C1F}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>ELE.05 – Instalacje, miernictwo, BHP</h1>
+<p class="sub">Test jednokrotnego wyboru · 40 pytań · instalacje i ochrona przeciwporażeniowa, miernictwo, BHP · przygotuj kalkulator</p>
+
+<div id="start" class="card">
+<label class="f" for="name">Imię i nazwisko</label>
+<input id="name" type="text" autocomplete="name" placeholder="np. Jan Kowalski">
+<p class="meta">Każde pytanie ma jedną poprawną odpowiedź. Po zaznaczeniu odpowiedzi przejdź dalej przyciskiem „Dalej”. Na końcu zobaczysz wynik — pokaż go nauczycielowi.</p>
+<p class="meta"><b>Uwaga:</b> podczas testu nie wychodź z tej strony. Każde przełączenie na inną aplikację, kartę lub ekran główny jest liczone i widoczne w wyniku.</p>
+<p id="conn" class="meta"></p>
+<button id="go" class="btn" disabled>Rozpocznij test</button>
+</div>
+
+<div id="quiz" class="card hidden">
+<div class="prog"><div id="bar"></div></div>
+<div class="count" id="count"></div>
+<p class="q" id="qtext"></p><div id="qtab"></div>
+<div id="opts"></div>
+<button id="next" class="btn" disabled>Dalej</button>
+</div>
+
+<div id="result" class="card hidden">
+<div class="meta" id="who"></div>
+<div class="score" id="score"></div>
+<div class="grade" id="grade"></div>
+<div class="exits" id="exits"></div>
+<div class="meta" id="extra"></div>
+<div id="sent" class="exits hidden"></div>
+<button id="resend" class="btn sec hidden">Wyślij wynik ponownie</button>
+<button id="again" class="btn sec">Rozwiąż ponownie</button>
+<div class="rev" id="review"></div>
+</div>
+</div>
+<div id="warn" class="warn hidden"></div>
+
+<script>
+var Q=[
+[
+"W instalacji oświetleniowej z żarowym źródłem światła po kilkunastu minutach pracy światło zaczyna przygasać i migać, a obudowa łącznika wyraźnie się nagrzewa. Najbardziej prawdopodobną przyczyną usterki jest",
+[
+"poluzowany przewód w zacisku łącznika.",
+"przepalone włókno żarówki.",
+"przerwa w przewodzie ochronnym PE.",
+"zbyt duży przekrój przewodów zasilających."
+],
+"Luźny zacisk ma dużą rezystancję przejścia: grzeje łącznik i chwilowo przerywa obwód, co daje miganie światła."
+],
+[
+"Instalacja elektryczna o napięciu znamionowym 230 V pracująca w układzie sieciowym TN-S zabezpieczona jest wyłącznikiem nadprądowym C16. Ile wynosi maksymalna dopuszczalna impedancja pętli zwarcia tej instalacji, aby spełniony był dla niej warunek samoczynnego wyłączenia zasilania jako środka ochrony przeciwporażeniowej przy uszkodzeniu?",
+[
+"1,43 Ω",
+"0,71 Ω",
+"4,79 Ω",
+"2,87 Ω"
+],
+"Ia = 10 · 16 A = 160 A, więc Zs ≤ 230 V / 160 A ≈ 1,43 Ω."
+],
+[
+"Obciążalność prądowa długotrwała przewodu YDY w temperaturze 30 °C dla jednego ze sposobów wykonania instalacji według normy PN-IEC 60364 wynosi 46 A. Korzystając z tabeli współczynników poprawkowych, określ obciążalność tego przewodu w temperaturze powietrza 50 °C.",
+[
+"32,66 A",
+"37,72 A",
+"38,64 A",
+"30,82 A"
+],
+"YDY ma izolację PVC: 46 A · 0,71 = 32,66 A.",
+"<div class=\"cap\">Współczynniki poprawkowe dla temperatury powietrza innej niż 30 °C (fragment)</div><table class=\"t\"><tr><th>Temperatura otoczenia, °C</th><th>PVC</th><th>XLPE i EPR</th><th>Mineralna, osłona PVC lub bez osłony, dostępna 70 °C</th><th>Mineralna, bez osłony, niedostępna 105 °C</th></tr><tr><td>45</td><td>0,79</td><td>0,87</td><td>0,77</td><td>0,88</td></tr><tr><td>50</td><td>0,71</td><td>0,82</td><td>0,67</td><td>0,84</td></tr><tr><td>55</td><td>0,61</td><td>0,76</td><td>0,57</td><td>0,80</td></tr></table>"
+],
+[
+"Który z wymienionych środków ochrony przed porażeniem prądem elektrycznym nie nadaje się do zastosowania w pomieszczeniach z zainstalowaną wanną lub prysznicem?",
+[
+"Izolowanie stanowiska.",
+"Obwody PELV.",
+"Obwody SELV.",
+"Separacja elektryczna."
+],
+"W łazienkach nie stosuje się izolowania stanowiska (nieprzewodzącego otoczenia)."
+],
+[
+"Który z wymienionych środków ostrożności nie jest konieczny w celu bezpiecznego wykonania prac przy linii napowietrznej wyłączonej spod napięcia?",
+[
+"Stosowanie sprzętu izolacyjnego.",
+"Ogrodzenie miejsca wykonywania pracy.",
+"Uziemienie wyłączonej linii.",
+"Wykonywanie pracy zespołowo."
+],
+"Linia jest wyłączona i uziemiona, więc sprzęt izolacyjny do pracy pod napięciem nie jest potrzebny."
+],
+[
+"Dobierz przekrój S przewodu o żyłach miedzianych i długości l = 11 m do wykonania obwodu stałoprądowego o napięciu UN = 50 V tak, aby nie został przekroczony spadek napięcia ΔU% = 4% przy maksymalnym obciążeniu. Obwód jest zabezpieczony wyłącznikiem nadprądowym B10. Wzór: ΔU% = 200 · I · l / (γ · UN · S), γCu = 55 m/(Ω · mm²).",
+[
+"S = 2,5 mm²",
+"S = 1,5 mm²",
+"S = 1,0 mm²",
+"S = 4,0 mm²"
+],
+"Dla I = 10 A: ΔU% = 200 · 10 · 11 / (55 · 50 · S) = 8/S ≤ 4, więc S ≥ 2 mm² → 2,5 mm²."
+],
+[
+"Na wartość impedancji pętli zwarcia w systemie sieciowym TN-C mają wpływ",
+[
+"pole przekroju poprzecznego żył przewodów",
+"rodzaj zamontowanych ochronników przeciwprzepięciowych",
+"liczba zamontowanych ochronników przeciwprzepięciowych",
+"wytrzymałość napięciowa izolacji przewodów"
+],
+"Impedancja pętli zależy od rezystancji przewodów, czyli od ich długości i przekroju."
+],
+[
+"Jaką wartość ma maksymalna dopuszczalna rezystancja uziomu RA przewodu ochronnego łączącego uziom z częścią przewodzącą dostępną dla wyłącznika różnicowoprądowego o IΔn = 30 mA i napięcia dotykowego 50 V AC?",
+[
+"Około 1 660 Ω",
+"Około 830 Ω",
+"4 000 Ω",
+"2 000 Ω"
+],
+"RA ≤ 50 V / 0,03 A ≈ 1667 Ω."
+],
+[
+"Jaka jest minimalna wartość natężenia oświetlenia, która powinna być zapewniona w klasie, jeżeli na biurkach uczniów nie są umieszczone monitory ekranowe?",
+[
+"300 lx",
+"400 lx",
+"200 lx",
+"500 lx"
+],
+"Dla sal lekcyjnych norma wymaga co najmniej 300 lx."
+],
+[
+"Jaką wartość prądu znamionowego powinien posiadać wyłącznik instalacyjny nadprądowy typu B, aby zabezpieczyć grzejnik jednofazowy o parametrach UN = 230 V oraz PN = 2,4 kW?",
+[
+"16 A",
+"6 A",
+"10 A",
+"20 A"
+],
+"I = 2400 / 230 ≈ 10,4 A, więc najbliższy większy prąd znamionowy to 16 A."
+],
+[
+"Jakie maksymalne napięcie należy wykorzystać do zasilania lampy oświetleniowej zlokalizowanej w łazience w strefie 0?",
+[
+"12 V AC",
+"50 V AC",
+"230 V AC",
+"110 V DC"
+],
+"W strefie 0 dopuszcza się tylko SELV o napięciu do 12 V AC (30 V DC)."
+],
+[
+"Który z podanych środków można uznać za metodę ochrony przed porażeniem w przypadku uszkodzenia?",
+[
+"Samoczynne wyłączenie zasilania",
+"Umieszczenie części czynnych poza zasięgiem ręki",
+"Ogrodzenie",
+"Obudowa"
+],
+"Samoczynne wyłączenie zasilania to ochrona przy uszkodzeniu; pozostałe to ochrona podstawowa."
+],
+[
+"Kontrolę instalacji elektrycznej, znajdującej się w pomieszczeniach o wysokiej wilgotności (75÷100%), w zakresie skuteczności ochrony przed porażeniem należy przeprowadzać co najmniej raz na",
+[
+"1 rok",
+"4 lata",
+"2 lata",
+"3 lata"
+],
+"W pomieszczeniach wilgotnych i bardzo wilgotnych ochronę przeciwporażeniową sprawdza się co rok."
+],
+[
+"Która z wymienionych przyczyn odpowiada za zadziałanie wyłącznika różnicowoprądowego w chwili przyłączenia trójfazowego silnika do gniazda wtyczkowego?",
+[
+"Połączenie przewodu N i PE z obudową silnika.",
+"Błędna kolejność faz zasilających.",
+"Błędne skojarzenie uzwojeń silnika.",
+"Zwarcie przewodu N z przewodem fazowym."
+],
+"Połączenie N z PE za wyłącznikiem powoduje, że część prądu omija RCD i powstaje prąd różnicowy."
+],
+[
+"W instalacji elektrycznej budynku mieszkalnego wykonanej w układzie TN-S obwody gniazd 230 V zabezpieczone są aparatami S301 B16. Zmierzone impedancje pętli zwarcia podano w tabeli. Zakładając, że błąd miernika można pominąć, w którym obwodzie otrzymano negatywny wynik pomiaru? (warunek Zs · Ia ≤ U0)",
+[
+"G2",
+"G1",
+"G3",
+"G4"
+],
+"Dla B16: Ia = 5 · 16 = 80 A, Zs ≤ 230 / 80 = 2,875 Ω – przekracza to tylko G2 (2,90 Ω).",
+"<table class=\"t\"><tr><th>Obwód</th><th>Impedancja pętli zwarcia, Ω</th></tr><tr><td>G1</td><td>2,55</td></tr><tr><td>G2</td><td>2,90</td></tr><tr><td>G3</td><td>2,66</td></tr><tr><td>G4</td><td>2,87</td></tr></table>"
+],
+[
+"Który symbol literowy wraz z jednostką miary określa strumień indukcji magnetycznej?",
+[
+"Φ, weber [Wb]",
+"B, tesla [T]",
+"H, amper na metr [A/m]",
+"μ, henr na metr [H/m]"
+],
+"Strumień magnetyczny oznacza się Φ i mierzy w weberach."
+],
+[
+"Pomiar jakiego parametru umożliwia wykrycie przebicia izolacji uzwojeń silnika indukcyjnego trójfazowego względem obudowy?",
+[
+"prądu upływu",
+"rezystancji uzwojeń stojana",
+"rezystancji przewodu ochronnego",
+"prądu stanu jałowego"
+],
+"Przebicie do obudowy powoduje przepływ prądu upływu."
+],
+[
+"Obniżenie częstotliwości napięcia zasilającego w trakcie pracy silnika indukcyjnego trójfazowego spowoduje",
+[
+"spadek prędkości obrotowej silnika",
+"unieruchomienie silnika",
+"wzrost prędkości obrotowej silnika",
+"utrzymanie prędkości obrotowej silnika na niezmienionym poziomie"
+],
+"Prędkość synchroniczna n = 60 · f / p maleje razem z częstotliwością."
+],
+[
+"Jak zmieni się ilość ciepła wydzielanego przez grzejnik elektryczny w jednostce czasu, jeśli jego spiralę grzejną skróci się o połowę, a napięcie zasilające pozostanie takie samo?",
+[
+"Zwiększy się dwukrotnie",
+"Zwiększy się czterokrotnie",
+"Zmniejszy się dwukrotnie",
+"Zmniejszy się czterokrotnie"
+],
+"Rezystancja zmaleje dwukrotnie, a P = U²/R wzrośnie dwukrotnie."
+],
+[
+"Grzałka jednofazowa o mocy 4 kW jest zasilana przewodem o długości 10 m i przekroju 1,5 mm². Jak zmienią się straty mocy w przewodzie, jeśli jego przekrój zostanie zwiększony do 2,5 mm²?",
+[
+"Spadną o 40%",
+"Wzrosną o 40%",
+"Spadną o 100%",
+"Wzrosną o 100%"
+],
+"Straty ∼ R ∼ 1/S: 1,5/2,5 = 0,6, czyli spadek o 40%."
+],
+[
+"Jakiej wartości nie może przekraczać spodziewane napięcie dotykowe na części przewodzącej dostępnej urządzenia pracującego w normalnych warunkach środowiskowych, przy czasie samoczynnego wyłączenia 5 s, w instalacji do 1 kV?",
+[
+"50 V",
+"220 V",
+"110 V",
+"70 V"
+],
+"Napięcie dotykowe dopuszczalne długotrwale w warunkach normalnych UL = 50 V AC."
+],
+[
+"Przygotowując badania odbiorcze trójfazowego silnika indukcyjnego (UN = 230/400 V, PN = 4 kW), należy, oprócz oględzin i oceny stanu izolacji uzwojeń, wykonać między innymi pomiar",
+[
+"rezystancji uzwojeń",
+"drgań",
+"charakterystyki stanu jałowego",
+"izolacji łożysk"
+],
+"Badania odbiorcze silnika obejmują pomiar rezystancji uzwojeń."
+],
+[
+"Który z wymienionych przypadków powoduje nadmierne iskrzenie na komutatorze w silniku szeregowym?",
+[
+"Zwarcie pomiędzy zwojami wirnika.",
+"Zbyt duże obroty wirnika.",
+"Nagrzanie się uzwojeń stojana.",
+"Nagrzanie się uzwojeń wirnika."
+],
+"Zwarcie międzyzwojowe w wirniku zaburza komutację i powoduje silne iskrzenie."
+],
+[
+"Która z wymienionych przyczyn odpowiada za zmniejszenie się prędkości obrotowej trójfazowego silnika klatkowego podczas jego pracy?",
+[
+"Przerwa w zasilaniu jednej fazy.",
+"Wzrost napięcia zasilania.",
+"Zwarcie pierścieni ślizgowych.",
+"Spadek obciążenia silnika."
+],
+"Przy zaniku fazy silnik pracuje jednofazowo, rośnie poślizg i spada prędkość."
+],
+[
+"Którą metodą wykonuje się pomiar energii elektrycznej pobranej przez odbiorcę indywidualnego?",
+[
+"Bezpośrednią.",
+"Techniczną.",
+"Różnicową.",
+"Zerową."
+],
+"Licznik energii w mieszkaniu włączony jest bezpośrednio, bez przekładników."
+],
+[
+"Jaką minimalną liczbę osób należy zaangażować do pracy w warunkach szczególnego zagrożenia?",
+[
+"Dwie osoby",
+"Cztery osoby",
+"Jedna osoba",
+"Trzy osoby"
+],
+"Prace w warunkach szczególnego zagrożenia wykonuje co najmniej dwóch pracowników."
+],
+[
+"Jaką czynność powinno się przeprowadzić przed rozpoczęciem pracy silnika trójfazowego w przenośnym urządzeniu budowlanym, po zmianie jego lokalizacji?",
+[
+"Sprawdzić kolejność faz w źródle zasilania.",
+"Zweryfikować symetrię napięć w instalacji.",
+"Zmierzyć prąd różnicowy wyłącznika różnicowoprądowego.",
+"Dokonać pomiaru rezystancji izolacji urządzenia."
+],
+"Po przeniesieniu urządzenia zasilanie może mieć inną kolejność faz, a od niej zależy kierunek obrotów silnika."
+],
+[
+"Jakie jest prawidłowe postępowanie w przypadku podejrzenia obecności napięcia na obudowie urządzenia elektrycznego?",
+[
+"Natychmiastowe wyłączenie zasilania",
+"Podłączenie dodatkowego obciążenia",
+"Wymiana przewodów zasilających urządzenie",
+"Odłączenie uziemienia urządzenia"
+],
+"Napięcie na obudowie grozi porażeniem – najpierw wyłącza się zasilanie, dopiero potem szuka usterki."
+],
+[
+"Jakie są minimalne wymagania, oprócz odpowiedniego wykształcenia, które powinna spełniać osoba odpowiedzialna za przeprowadzanie pomiarów odbiorczych instalacji elektrycznej w budynku mieszkalnym?",
+[
+"Świadectwo kwalifikacyjne w zakresie E + pomiary",
+"Wyłącznie świadectwo kwalifikacyjne w zakresie D",
+"Świadectwo kwalifikacyjne w zakresie E + D + pomiary",
+"Jedynie świadectwo kwalifikacyjne w zakresie E"
+],
+"Pomiary odbiorcze wymagają świadectwa kwalifikacyjnego E (eksploatacja) z zakresem pomiarów."
+],
+[
+"Jaką czynność należy wykonać podczas konserwacji instalacji elektrycznej w biurze?",
+[
+"Zweryfikować działanie wyłącznika różnicowoprądowego za pomocą przycisku testowego",
+"Sprawdzić średnicę wszystkich przewodów w instalacji",
+"Zamienić przewody w rurach winidurowych",
+"Wymienić wszystkie gniazda elektryczne"
+],
+"Okresowe sprawdzenie RCD przyciskiem TEST to typowa czynność konserwacyjna."
+],
+[
+"Jakie zadanie związane z utrzymaniem sprawności technicznej instalacji elektrycznej spoczywa na dostawcy energii?",
+[
+"Okresowa legalizacja, naprawa lub wymiana licznika energii",
+"Nadzór nad jakością realizacji prac eksploatacyjnych",
+"Zachowanie zasad bezpieczeństwa korzystania z urządzeń elektrycznych",
+"Prowadzenie dokumentacji dotyczącej eksploatacji obiektu"
+],
+"Licznik rozliczeniowy należy do dostawcy energii, który odpowiada za jego legalizację i wymianę."
+],
+[
+"Która z poniższych czynności nie jest częścią prób odbiorczych w instalacjach elektrycznych?",
+[
+"Pomiar mocy, którą pobiera obwód odbiorczy",
+"Pomiar rezystancji ścian i podłóg",
+"Weryfikacja ochrony uzupełniającej",
+"Weryfikacja kolejności faz"
+],
+"Pomiar mocy pobieranej przez obwód nie należy do prób odbiorczych instalacji."
+],
+[
+"Którą z wymienionych czynności pracownik może wykonywać bez polecenia osób dozorujących pracę?",
+[
+"Gaszenie pożaru urządzenia elektrycznego.",
+"Wymianę izolatora na linii napowietrznej nn.",
+"Remont rozdzielnicy po ugaszeniu pożaru.",
+"Lokalizowanie uszkodzeń w linii kablowej nn."
+],
+"Gaszenie pożaru i ratowanie ludzi podejmuje się od razu, bez czekania na polecenie."
+],
+[
+"Jakie czynności związane z eksploatacją instalacji elektrycznych powinny być realizowane jedynie na podstawie pisemnego zlecenia?",
+[
+"Eksploatacyjne, które mogą prowadzić do szczególnego zagrożenia dla życia i zdrowia ludzi",
+"Dotyczące zabezpieczania instalacji przed uszkodzeniem",
+"Eksploatacyjne, wskazane w instrukcjach stanowiskowych i realizowane przez uprawnione osoby",
+"Związane z ratowaniem życia i zdrowia ludzi"
+],
+"Pisemne polecenie jest wymagane dla prac stwarzających szczególne zagrożenie dla życia i zdrowia."
+],
+[
+"Jakie urządzenie gaśnicze powinno być użyte do gaszenia pożaru w rozdzielnicy elektrycznej, której nie można odłączyć od zasilania?",
+[
+"Gaśnicę proszkową.",
+"Hydronetkę.",
+"Tłumicę.",
+"Gaśnicę cieczy."
+],
+"Do urządzeń pod napięciem stosuje się gaśnicę proszkową (lub CO₂) – woda i piana przewodzą prąd."
+],
+[
+"Najtrudniejsze warunki gaszenia łuku elektrycznego występują w obwodzie o charakterze",
+[
+"indukcyjnym, przy przepływie prądu stałego.",
+"rezystancyjnym, przy przepływie prądu stałego.",
+"rezystancyjnym, przy przepływie prądu przemiennego.",
+"indukcyjnym, przy przepływie prądu sinusoidalnego."
+],
+"Prąd stały nie przechodzi przez zero, a indukcyjność podtrzymuje przepływ – łuk gaśnie najtrudniej."
+],
+[
+"Osoby zajmujące się naprawą instalacji elektrycznych w budynkach mieszkalnych powinny posiadać",
+[
+"uprawnienie potwierdzone odpowiednim świadectwem kwalifikacyjnym",
+"pisemne zezwolenie na pracę od kierownika robót",
+"zaświadczenie o przeszkoleniu wydane przez administratora budynku",
+"zaświadczenie o przeszkoleniu wystawione przez osobę mającą uprawnienia"
+],
+"Prace przy eksploatacji instalacji wymagają świadectwa kwalifikacyjnego (uprawnień SEP)."
+],
+[
+"Sposobem zapobiegania powstawaniu pożarów podczas eksploatacji urządzeń elektrycznych jest",
+[
+"używanie bezpieczników dobranych do mocy urządzenia oraz obciążalności długotrwałej kabli.",
+"podłączenie do jednego gniazda wtyczkowego kilku odbiorników energii.",
+"włączanie w pełni obciążonych urządzeń siłowych.",
+"stosowanie drutu do naprawy bezpieczników."
+],
+"Prawidłowo dobrane zabezpieczenia wyłączą przeciążony obwód, zanim przewody się przegrzeją."
+],
+[
+"Zgodnie z aktualnymi regulacjami, czas pomiędzy następnymi kontrolami skuteczności ochrony przed porażeniem prądem dla instalacji elektrycznych w pomieszczeniach z wyziewami żrącymi, w strefach zagrożonych wybuchem oraz na terenie otwartym nie może przekraczać",
+[
+"jeden rok",
+"dwa lata",
+"pół roku",
+"pięć lat"
+],
+"W pomieszczeniach z wyziewami żrącymi, zagrożonych wybuchem i na otwartej przestrzeni ochronę sprawdza się co rok."
+],
+[
+"Podczas oględzin instalacji elektrycznej w budynku jednorodzinnym stwierdzono obluzowanie się zacisku Z na głównej szynie uziemiającej budynku. Nieusunięcie tej usterki może być przyczyną",
+[
+"wzrostu rezystancji uziemienia ochronnego.",
+"wzrostu rezystancji przewodu uziemiającego.",
+"zmniejszenia się rezystancji uziomu.",
+"zmniejszenia się rezystancji uziemienia ochronnego."
+],
+"Luźny zacisk na szynie uziemiającej zwiększa rezystancję połączenia, a więc rezystancję uziemienia ochronnego."
+]
+];
+var order=[],cur=0,ans=[],sel=-1,name="",running=false,exits=0,away=0,leftAt=0,lastOut=0,attempt=0,t0=0;
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+var $=function(id){return document.getElementById(id)};
+function norm(n){return n.trim().replace(/\s+/g," ")}
+var SES=(new URLSearchParams((location.hash||"").replace(/^#/,""))).get("s")||"";if(!/^[A-Za-z0-9]{6,24}$/.test(SES))SES="";
+var lastResult=null;
+$("conn").innerHTML=SES?'<span class="good">✓ Połączono z ekranem nauczyciela – wynik zostanie wysłany automatycznie.</span>':'<span class="wrong">Brak połączenia z nauczycielem – zeskanuj kod QR z ekranu w klasie.</span>';
+var API="https://script.google.com/macros/s/AKfycbztOLCMe2kysjvXU0TeJQAY1poZCJ5jqDruOevaZhcwzhLrjuIumjeMU3o9pIIIEiobqw/exec",TEST="ele05_4";
+function verify(o){return new Promise(function(r){setTimeout(r,2500)}).then(function(){return fetch(API+"?s="+SES,{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){return (j.rows||[]).some(function(x){return x.ts===o.ts&&x.t===o.t})})}).catch(function(){return false})}
+function send(o){if(!SES)return Promise.resolve(false);o.n=name;o.a=attempt;o.ts=Date.now();o.s=SES;o.test=TEST;var b=JSON.stringify(o);
+return fetch(API,{method:"POST",body:b}).then(function(r){return r.json()}).then(function(j){return !!(j&&j.ok)}).catch(function(){return fetch(API,{method:"POST",mode:"no-cors",body:b}).then(function(){return verify(o)}).catch(function(){return false})})}
+function sendResult(){var el=$("sent");el.className="exits";el.textContent="Wysyłanie wyniku…";$("resend").classList.add("hidden");
+if(!SES){el.className="exits nz";el.textContent="Wynik nie został wysłany (brak połączenia z nauczycielem). Pokaż ten ekran nauczycielowi.";return}
+send(lastResult).then(function(ok){el.className="exits "+(ok?"z":"nz");el.textContent=ok?"✓ Wynik wysłany do nauczyciela":"Nie udało się wysłać wyniku. Sprawdź internet i spróbuj ponownie.";if(!ok)$("resend").classList.remove("hidden")})}
+$("resend").onclick=sendResult;
+$("name").addEventListener("input",function(){$("go").disabled=norm(this.value).length<3});
+$("go").onclick=start;$("again").onclick=function(){$("result").classList.add("hidden");$("start").classList.remove("hidden");window.scrollTo(0,0)};
+function start(){name=norm($("name").value);running=true;exits=0;away=0;leftAt=0;attempt++;t0=Date.now();order=shuffle(Q.map(function(q,i){return{q:i,o:shuffle([0,1,2,3])}}));cur=0;ans=[];
+$("start").classList.add("hidden");$("quiz").classList.remove("hidden");send({t:"start"});show()}
+function show(){var it=order[cur],q=Q[it.q];sel=-1;$("next").disabled=true;
+$("next").textContent=cur==order.length-1?"Zakończ test":"Dalej";
+$("count").textContent="Pytanie "+(cur+1)+" z "+order.length;$("bar").style.width=(cur/order.length*100)+"%";
+$("qtext").textContent=q[0];$("qtab").innerHTML=q[3]||"";var box=$("opts");box.innerHTML="";
+it.o.forEach(function(oi,k){var b=document.createElement("button");b.className="opt";b.textContent=String.fromCharCode(65+k)+". "+q[1][oi];
+b.onclick=function(){sel=oi;[].forEach.call(box.children,function(c){c.classList.remove("sel")});b.classList.add("sel");$("next").disabled=false};box.appendChild(b)});window.scrollTo(0,0)}
+$("next").onclick=function(){ans.push(sel);cur++;if(cur<order.length)show();else finish()};
+function finish(){running=false;$("warn").classList.add("hidden");var ok=0,html="";order.forEach(function(it,i){var q=Q[it.q],g=ans[i]===0;if(g)ok++;
+html+='<div class="item"><b>'+(i+1)+". "+q[0]+'</b>'+(q[3]||'')+(g?'<span class="good">Dobrze:</span> '+q[1][0]:'<span class="wrong">Twoja odpowiedź:</span> '+q[1][ans[i]]+'<br><span class="good">Poprawna:</span> '+q[1][0])+(q[2]?'<div class="expl">'+q[2]+'</div>':'')+'</div>'});
+var n=order.length,p=Math.round(ok/n*100),gr=p>=91?"bardzo dobry (5)":p>=75?"dobry (4)":p>=50?"dostateczny (3)":p>=30?"dopuszczający (2)":"niedostateczny (1)";
+var d=new Date();$("who").textContent=name+" · "+d.toLocaleDateString("pl-PL")+" "+d.toLocaleTimeString("pl-PL",{hour:"2-digit",minute:"2-digit"});
+$("score").textContent=ok+" / "+n+" ("+p+"%)";$("grade").textContent="Ocena: "+gr;$("review").innerHTML="<h3>Twoje odpowiedzi</h3>"+html;
+var ex=$("exits");ex.className="exits "+(exits?"nz":"z");ex.textContent=exits?"Wyjścia z testu: "+exits+" (łącznie poza testem: "+Math.round(away/1000)+" s)":"Wyjścia z testu: 0";
+var mins=Math.floor((Date.now()-t0)/60000),secs=Math.round((Date.now()-t0)/1000)%60;$("extra").textContent="Podejście nr "+attempt+" · czas rozwiązywania: "+mins+" min "+secs+" s";
+var wrong=[];order.forEach(function(it,i){if(ans[i]!==0)wrong.push(it.q+1)});
+lastResult={t:"end",ok:ok,of:n,p:p,g:gr,e:exits,aw:Math.round(away/1000),d:Math.round((Date.now()-t0)/1000),w:wrong};sendResult();
+$("quiz").classList.add("hidden");$("result").classList.remove("hidden");window.scrollTo(0,0)}
+function out(){if(!running||leftAt)return;var n=Date.now();if(n-lastOut<1500)return;lastOut=n;leftAt=n;exits++;send({t:"exit",e:exits})}
+function back(){if(!running||!leftAt)return;away+=Date.now()-leftAt;leftAt=0;var w=$("warn");w.textContent="Wykryto wyjście z testu ("+exits+"). Zostanie to pokazane w wyniku.";w.classList.remove("hidden");clearTimeout(w._t);w._t=setTimeout(function(){w.classList.add("hidden")},4000)}
+document.addEventListener("visibilitychange",function(){if(document.hidden)out();else back()});
+window.addEventListener("blur",out);window.addEventListener("focus",back);
+window.addEventListener("pagehide",out);
+window.addEventListener("beforeunload",function(e){if(running){e.preventDefault();e.returnValue=""}});
+</script>
+</body>
+</html>
