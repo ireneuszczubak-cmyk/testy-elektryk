@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test ELE.02: Pomiary elektryczne</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:#F4F1EA;color:#14213D;line-height:1.45}
+.wrap{max-width:640px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:24px;margin:8px 0 4px}
+.sub{color:#4A5468;font-size:15px;margin:0 0 20px}
+.card{background:#fff;border-radius:14px;padding:20px;box-shadow:0 1px 3px rgba(20,33,61,.12);border-top:6px solid #F2A541}
+label.f{display:block;font-weight:600;margin:0 0 6px}
+input[type=text]{width:100%;font-size:17px;padding:12px;border:2px solid #D9D3C4;border-radius:10px}
+button{font:inherit;cursor:pointer}
+.btn{display:block;width:100%;margin-top:16px;padding:14px;font-size:17px;font-weight:700;border:0;border-radius:12px;background:#14213D;color:#fff}
+.btn:disabled{background:#B8C0D0}
+.btn.sec{background:#fff;color:#14213D;border:2px solid #14213D}
+.prog{height:8px;background:#E3DED2;border-radius:4px;overflow:hidden;margin-bottom:8px}
+.prog div{height:100%;background:#F2A541;width:0}
+.count{font-size:14px;color:#4A5468;margin-bottom:12px}
+.q{font-size:19px;font-weight:700;margin:0 0 16px}
+.opt{display:block;width:100%;text-align:left;margin:0 0 10px;padding:14px;font-size:16px;border:2px solid #D9D3C4;border-radius:12px;background:#FBF9F4;color:#14213D}
+.opt.sel{border-color:#2B6CB0;background:#E3EAF3}
+.opt.ok{border-color:#1F6B3A;background:#E3F2E8}
+.opt.bad{border-color:#9B2C1F;background:#F8E4E1}
+.expl{margin-top:8px;padding:12px;border-left:5px solid #2B6CB0;background:#E3EAF3;border-radius:6px;font-size:15px}
+.score{font-size:44px;font-weight:800;margin:8px 0}
+.grade{font-size:20px;font-weight:700}
+.meta{color:#4A5468;font-size:14px}
+.rev{margin-top:20px}
+.rev .item{border-top:1px solid #E3DED2;padding:12px 0;font-size:15px}
+.rev .item b{display:block;margin-bottom:4px}
+.good{color:#1F6B3A;font-weight:700}.wrong{color:#9B2C1F;font-weight:700}
+.hidden{display:none}
+.t{border-collapse:collapse;margin:0 0 14px;font-size:13px;max-width:100%}.t th,.t td{border:1px solid #B8B1A0;padding:4px 5px;text-align:center}.t th{background:#F4F1EA}
+#qtab,.item{overflow-x:auto}.cap{font-size:13px;color:#4A5468;margin:0 0 6px}
+.warn{position:fixed;left:12px;right:12px;top:12px;z-index:9;background:#9B2C1F;color:#fff;padding:14px 16px;border-radius:12px;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.exits{margin:12px 0 4px;padding:12px;border-radius:10px;font-weight:700}
+.exits.z{background:#E3F2E8;color:#1F6B3A}.exits.nz{background:#F8E4E1;color:#9B2C1F}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>ELE.02 – Pomiary elektryczne</h1>
+<p class="sub">Test jednokrotnego wyboru · 40 pytań · przyrządy, błędy pomiarowe, pomiary ochrony przeciwporażeniowej, moc i maszyny · przygotuj kalkulator</p>
+
+<div id="start" class="card">
+<label class="f" for="name">Imię i nazwisko</label>
+<input id="name" type="text" autocomplete="name" placeholder="np. Jan Kowalski">
+<p class="meta">Każde pytanie ma jedną poprawną odpowiedź. Po zaznaczeniu odpowiedzi przejdź dalej przyciskiem „Dalej”. Na końcu zobaczysz wynik — pokaż go nauczycielowi.</p>
+<p class="meta"><b>Uwaga:</b> podczas testu nie wychodź z tej strony. Każde przełączenie na inną aplikację, kartę lub ekran główny jest liczone i widoczne w wyniku.</p>
+<p id="conn" class="meta"></p>
+<button id="go" class="btn" disabled>Rozpocznij test</button>
+</div>
+
+<div id="quiz" class="card hidden">
+<div class="prog"><div id="bar"></div></div>
+<div class="count" id="count"></div>
+<p class="q" id="qtext"></p><div id="qtab"></div>
+<div id="opts"></div>
+<button id="next" class="btn" disabled>Dalej</button>
+</div>
+
+<div id="result" class="card hidden">
+<div class="meta" id="who"></div>
+<div class="score" id="score"></div>
+<div class="grade" id="grade"></div>
+<div class="exits" id="exits"></div>
+<div class="meta" id="extra"></div>
+<div id="sent" class="exits hidden"></div>
+<button id="resend" class="btn sec hidden">Wyślij wynik ponownie</button>
+<button id="again" class="btn sec">Rozwiąż ponownie</button>
+<div class="rev" id="review"></div>
+</div>
+</div>
+<div id="warn" class="warn hidden"></div>
+
+<script>
+var Q=[
+[
+"Do pomiaru wielkości elektrycznych o przebiegu stałym należy użyć miernika o ustroju",
+[
+"magnetoelektrycznym.",
+"ferrodynamicznym.",
+"elektrodynamicznym.",
+"elektromagnetycznym."
+],
+"Ustrój magnetoelektryczny mierzy wielkości stałe."
+],
+[
+"Co się stanie, gdy amperomierz zostanie przez pomyłkę włączony bezpośrednio między zaciski źródła napięcia?",
+[
+"Nastąpi zwarcie i może przepalić się bezpiecznik miernika.",
+"Amperomierz wskaże napięcie źródła.",
+"Amperomierz wskaże prąd pobierany przez odbiorniki.",
+"Amperomierz wskaże zero, bo nie płynie przez niego prąd."
+],
+"Amperomierz ma bardzo małą rezystancję, więc między zaciskami źródła działa prawie jak przewód."
+],
+[
+"Rezystancja uzwojenia silnika elektrycznego zmierzona omomierzem wynosi ∞ Ω. Oznacza to, że uzwojenie silnika",
+[
+"jest przerwane.",
+"ma uszkodzoną izolację.",
+"jest sprawne.",
+"posiada zwarcie międzyzwojowe."
+],
+"Wynik ∞ oznacza przerwę w uzwojeniu."
+],
+[
+"Aby zmierzyć częstotliwość, należy użyć",
+[
+"częstościomierza",
+"fazomierza",
+"waromierza",
+"watomierza"
+],
+"Częstościomierz mierzy częstotliwość w hercach."
+],
+[
+"W których gniazdach multimetru umieszcza się przewody pomiarowe podczas pomiaru napięcia?",
+[
+"COM i VΩ.",
+"COM i mA.",
+"COM i 10 A.",
+"mA i 10 A."
+],
+"Czarny przewód idzie do gniazda wspólnego COM, a czerwony do gniazda napięcia i rezystancji VΩ."
+],
+[
+"Do pomiaru rezystancji przewodów metodą bezpośrednią należy zastosować",
+[
+"omomierz analogowy.",
+"watomierz i amperomierz.",
+"amperomierz i woltomierz.",
+"watomierz cyfrowy."
+],
+"Omomierz pokazuje rezystancję bezpośrednio na skali."
+],
+[
+"Którego przyrządu należy użyć do upewnienia się o braku obecności napięcia, bezpośrednio przed rozpoczęciem prac konserwacyjnych, w instalacji elektrycznej 230 V?",
+[
+"Neonowego wskaźnika napięcia",
+"Omomierza cyfrowego",
+"Miernika parametrów instalacji",
+"Czujnika zaniku fazy"
+],
+"Neonowy wskaźnik napięcia pozwala sprawdzić brak napięcia bezpośrednio przed pracą."
+],
+[
+"Którego przyrządu używa się do pomiaru prądu w przewodzie bez rozłączania obwodu?",
+[
+"Amperomierza cęgowego.",
+"Woltomierza.",
+"Megaomomierza.",
+"Omomierza."
+],
+"Cęgi obejmują przewód i mierzą prąd bez rozłączania obwodu."
+],
+[
+"Który zakres pomiarowy i rodzaj napięcia należy ustawić na woltomierzu, aby można nim zmierzyć napięcie zasilania obwodu gniazd wtyczkowych w budynku mieszkalnym?",
+[
+"500 V AC",
+"200 V AC",
+"500 V DC",
+"200 V DC"
+],
+"500 V AC obejmuje napięcie 230 V przemienne w gniazdach."
+],
+[
+"Pomiar rezystancji metodą techniczną należy wykonać za pomocą",
+[
+"woltomierza i amperomierza.",
+"omomierza i woltomierza.",
+"watomierza i woltomierza.",
+"omomierza i amperomierza."
+],
+"Woltomierz i amperomierz dają napięcie i prąd, z których liczy się R = U/I."
+],
+[
+"Ile wynosi bezwzględna wartość błędu pomiaru natężenia prądu, jeżeli multimetr wyświetlił wynik 30,0 mA, a podana przez producenta dokładność miernika dla wykorzystanego zakresu pomiarowego wynosi ±(1 % + 2) cyfry?",
+[
+"±0,5 mA",
+"±3,2 mA",
+"±0,3 mA",
+"±2,0 mA"
+],
+"1% z 30,0 mA to 0,3 mA, dwie cyfry o wadze 0,1 mA to 0,2 mA, razem 0,5 mA."
+],
+[
+"Jeżeli do pomiaru napięcia sieciowego 230 V użyto miernika analogowego o klasie dokładności 0,5 i zakresie 300 V, to wskazania miernika będą wynosiły",
+[
+"230 V (±1,50 V)",
+"230 V (±1,20 V)",
+"230 V (±1,30 V)",
+"230 V (±1,40 V)"
+],
+"0,5/100 · 300 V = 1,5 V, bo błąd liczy się od zakresu."
+],
+[
+"Podczas pomiaru napięcia na wyświetlaczu multimetru pojawił się napis „OL”. Co należy zrobić?",
+[
+"Przełączyć miernik na wyższy zakres pomiarowy.",
+"Zamienić miejscami przewody pomiarowe.",
+"Przełożyć czerwony przewód do gniazda 10 A.",
+"Przełączyć miernik na niższy zakres pomiarowy."
+],
+"„OL” oznacza, że mierzona wartość przekracza wybrany zakres."
+],
+[
+"Określ błąd pomiaru natężenia prądu, jeżeli multimetr wyświetlił wynik 35,00 mA, a podana przez producenta dokładność miernika dla wykorzystanego zakresu pomiarowego wynosi ±1% + 2 cyfry.",
+[
+"±0,37 mA",
+"±2,35 mA",
+"±0,02 mA",
+"±0,35 mA"
+],
+"0,35 + 2 · 0,01 = 0,37 mA."
+],
+[
+"Która z wymienionych liczb określa najwyższą klasę dokładności narzędzia pomiarowego?",
+[
+"0,1",
+"1",
+"0,5",
+"5"
+],
+"Klasa 0,1 oznacza najmniejszy błąd dopuszczalny."
+],
+[
+"Multimetr ma zakresy napięcia stałego: 200 mV, 2 V, 20 V, 200 V i 600 V. Który zakres należy wybrać do pomiaru napięcia akumulatorów połączonych w baterię 24 V?",
+[
+"200 V",
+"600 V",
+"2 V",
+"20 V"
+],
+"To najmniejszy zakres większy od 24 V, więc daje najdokładniejszy wynik."
+],
+[
+"Oblicz, jaki jest całkowity względny błąd pomiaru rezystancji izolacji przewodów, jeżeli miernik wskazał wynik 200,0 MΩ, a jego niedokładność wynosi ± (3% w.w. + 8 cyfr).",
+[
+"3,4%",
+"3,0%",
+"8,3%",
+"6,8%"
+],
+"6 MΩ plus 0,8 MΩ daje 6,8 MΩ, czyli 3,4% wyniku 200 MΩ."
+],
+[
+"Oscyloskop ma podstawę czasu ustawioną na 2,5 ms/dz. Jeden pełny okres wyświetlanej sinusoidy zajmuje 8 działek. Ile wynosi częstotliwość tego przebiegu?",
+[
+"50 Hz",
+"25 Hz",
+"400 Hz",
+"100 Hz"
+],
+"Okres to 8 · 2,5 ms = 20 ms, więc f = 1 / 0,02 s = 50 Hz."
+],
+[
+"Watomierz ustawiono na zakres napięcia 100 V i zakres prądu 5 A. Jego skala ma 100 działek, a wskazówka zatrzymała się na 64. działce. Ile wynosi zmierzona moc?",
+[
+"320 W",
+"3 200 W",
+"64 W",
+"6,4 W"
+],
+"Zakres mocy to 100 V · 5 A = 500 W, stała 500 W : 100 dz = 5 W/dz, a 5 · 64 = 320 W."
+],
+[
+"Korzystając z fragmentu instrukcji obsługi multimetru, wyznacz względny błąd pomiaru napięcia, jeżeli woltomierz na zakresie 1000 V wskazał 120 V.",
+[
+"0,62%",
+"0,74%",
+"6,10%",
+"0,07%"
+],
+"Błąd: 0,2% · 120 V + 0,05% · 1000 V = 0,24 + 0,5 = 0,74 V, więc δ = 0,74 / 120 · 100% ≈ 0,62%.",
+"<div class=\"cap\">Instrukcja obsługi multimetru (fragment) – uchyb pomiaru:</div><table class=\"t\"><tr><td>podzakresy 100 mV, 1 V</td><td>0,1% w.m. ± 0,05% w.z.</td></tr><tr><td>podzakresy 10 V, 100 V, 1000 V</td><td>0,2% w.m. ± 0,05% w.z.</td></tr></table><div class=\"cap\">w.m. – wartość zmierzona, w.z. – wartość zakresu</div>"
+],
+[
+"Wymagana minimalna wartość rezystancji izolacji przewodu przy pomiarze induktorem dla sieci o napięciu znamionowym badanego obwodu U ≤ 500 V wynosi",
+[
+"≥ 1,0 MΩ",
+"< 0,25 MΩ",
+"≥ 0,25 MΩ",
+"< 0,5 MΩ"
+],
+"Obwody do 500 V muszą mieć izolację co najmniej 1,0 MΩ."
+],
+[
+"Ile wynosi wymagane napięcie probiercze przy badaniu rezystancji izolacji obwodów w instalacjach elektrycznych 230/400 V?",
+[
+"500 V",
+"750 V",
+"1000 V",
+"250 V"
+],
+"Instalacje 230/400 V bada się napięciem probierczym 500 V."
+],
+[
+"Do sprawdzenia ciągłości żył w przewodzie YDY 4x2,5 mm² należy użyć",
+[
+"omomierza.",
+"miernika izolacji.",
+"mostka LC.",
+"wskaźnika kolejności faz."
+],
+"Omomierz mierzy rezystancję żyły i od razu wykazuje przerwę."
+],
+[
+"Sprawdzając warunek samoczynnego wyłączenia zasilania jako środka ochrony przeciwporażeniowej w sieciach TN-S, realizowanego przez nadprądowy wyłącznik instalacyjny, oprócz pomiaru impedancji pętli zwarcia należy określić dla zastosowanego wyłącznika",
+[
+"wartość prądu wyłączającego.",
+"maksymalną wartość prądu zwarciowego.",
+"czas zadziałania wyzwalacza zwarciowego.",
+"próg zadziałania wyzwalacza przeciążeniowego."
+],
+"Prąd wyłączający Ia jest potrzebny do warunku Zs · Ia ≤ U0."
+],
+[
+"Która z wymienionych czynności sprawdza skuteczność ochrony podstawowej przed porażeniem prądem elektrycznym?",
+[
+"Pomiar rezystancji izolacji przewodów.",
+"Badanie wyłącznika różnicowoprądowego.",
+"Pomiar impedancji pętli zwarciowej.",
+"Badanie stanu izolacji podłóg."
+],
+"Rezystancja izolacji przewodów potwierdza skuteczność ochrony podstawowej."
+],
+[
+"Co ile lat, zgodnie z Prawem budowlanym, należy przeprowadzać okresową kontrolę stanu technicznego instalacji elektrycznej w obiekcie budowlanym?",
+[
+"Co najmniej raz na pięć lat",
+"Co najmniej raz na rok",
+"Po każdej naprawie maszyn",
+"Tylko przed uruchomieniem nowych maszyn"
+],
+"Instalację elektryczną bada się co najmniej raz na pięć lat."
+],
+[
+"Rezystancję izolacji przewodu typu YDY 5x6 450/750 V należy mierzyć induktorem na napięcie",
+[
+"1000 V",
+"250 V",
+"2500 V",
+"500 V"
+],
+"Przewód o napięciu znamionowym 750 V bada się induktorem na 1000 V."
+],
+[
+"Zmierzono różnicowe prądy zadziałania dwóch wyłączników różnicowoprądowych EFI-2-25/003 (wyniki w tabeli). Zmierzony prąd zadziałania powinien wynosić (0,5 ÷ 1)·IΔN. Oceń wyłączniki.",
+[
+"Oba sprawne.",
+"1 - sprawny, 2 - niesprawny.",
+"1 - niesprawny, 2 - sprawny.",
+"Oba niesprawne."
+],
+"Wymagany przedział to 15÷30 mA; 15 mA i 25 mA mieszczą się w nim.",
+"<table class=\"t\"><tr><th>Wyłącznik</th><th>Zmierzony I<sub>Δ</sub>, mA</th></tr><tr><td>1</td><td>15</td></tr><tr><td>2</td><td>25</td></tr></table>"
+],
+[
+"Która z wymienionych czynności nie wchodzi w zakres badań trójfazowych wyłączników różnicowoprądowych?",
+[
+"Sprawdzenie kolejności faz sieci zasilającej.",
+"Sprawdzenie poprawności podłączenia do sieci.",
+"Pomiar czasu i różnicowego prądu zadziałania wyłącznika.",
+"Sprawdzenie zadziałania przycisku testującego."
+],
+"Kolejność faz nie wpływa na zadziałanie wyłącznika RCD."
+],
+[
+"Jaką maksymalną rezystancję uziemienia należy zastosować dla odbiornika w sieci TT, aby wyłącznik różnicowoprądowy o prądzie różnicowym 300 mA zapewniał skuteczną ochronę przed porażeniem w przypadku uszkodzenia izolacji, przy założeniu, że dopuszczalne napięcie dotykowe wynosi 50 V?",
+[
+"166,7 Ω",
+"766,7 Ω",
+"6,0 Ω",
+"1,3 Ω"
+],
+"RA ≤ 50 V / 0,3 A ≈ 166,7 Ω."
+],
+[
+"Którego przyrządu pomiarowego należy użyć do sprawdzenia ciągłości przewodu PE w instalacji elektrycznej?",
+[
+"Miernika z funkcją pomiaru rezystancji.",
+"Miernika z funkcją pomiaru pojemności.",
+"Amperomierza.",
+"Woltomierza."
+],
+"Pomiar rezystancji pokazuje, czy przewód PE jest ciągły."
+],
+[
+"Ile wynosi prąd obciążenia przewodów fazowych zasilających odbiornik trójfazowy, jeżeli pobiera on 2,2 kW mocy przy napięciu 400 V i współczynniku mocy 0,82?",
+[
+"3,9 A",
+"2,2 A",
+"6,7 A",
+"3,2 A"
+],
+"I = 2200 / (√3 · 400 · 0,82) ≈ 3,9 A."
+],
+[
+"Pomiaru mocy metodą techniczną dokonuje się przy pomocy",
+[
+"amperomierza i woltomierza.",
+"mostka Wheatstone’a.",
+"watomierza.",
+"omomierza."
+],
+"Woltomierz i amperomierz dają U i I, a moc liczy się z P = U · I."
+],
+[
+"Jak długo, w przybliżeniu, może być rozładowywany prądem 20 A w pełni naładowany akumulator o pojemności 100 Ah, jeśli pominąć wpływ wartości prądu na pojemność?",
+[
+"5 h",
+"2 h",
+"20 h",
+"0,2 h"
+],
+"t = 100 Ah / 20 A = 5 h."
+],
+[
+"Którym przyrządem bezpośrednio mierzy się moc czynną pobieraną przez odbiornik?",
+[
+"Watomierzem.",
+"Omomierzem.",
+"Woltomierzem.",
+"Amperomierzem."
+],
+"Watomierz mierzy moc czynną z uwzględnieniem cos φ."
+],
+[
+"Do czego służy przekładnik prądowy w układzie pomiarowym?",
+[
+"Do zmniejszenia mierzonego prądu do wartości bezpiecznej dla mierników i odizolowania ich od obwodu pierwotnego.",
+"Do kompensacji mocy biernej.",
+"Do zwiększenia napięcia zasilającego mierniki.",
+"Do zamiany prądu przemiennego na stały."
+],
+"Przekładnik zmniejsza prąd, np. 200/5 A, i oddziela mierniki od obwodu pierwotnego."
+],
+[
+"Którego miernika należy użyć, aby zmierzyć moc bierną w układzie?",
+[
+"Waromierza.",
+"Woltomierza.",
+"Watomierza.",
+"Reflektometru."
+],
+"Waromierz mierzy moc bierną w warach."
+],
+[
+"Który z przyrządów służy do bezpośredniego pomiaru cos φ?",
+[
+"Fazomierz.",
+"Waromierz.",
+"Omomierz.",
+"Watomierz."
+],
+"Fazomierz wskazuje cos φ bezpośrednio na skali."
+],
+[
+"Ile wynosi znamionowa sprawność silnika trójfazowego o danych: PN = 2,2 kW (mocy mechanicznej), UN = 400 V, IN = 4,6 A, cos φN = 0,82?",
+[
+"0,84",
+"0,39",
+"0,49",
+"0,69"
+],
+"η = 2200 / (√3 · 400 · 4,6 · 0,82) ≈ 0,84."
+],
+[
+"Ile wynosi znamionowa sprawność silnika jednofazowego o danych: PN = 3,7 kW (mocy mechanicznej), UN = 230 V, IN = 21,4 A, cos φN = 0,95?",
+[
+"0,79",
+"0,95",
+"0,71",
+"0,75"
+],
+"P1 = 230 · 21,4 · 0,95 ≈ 4676 W, η = 3700 / 4676 ≈ 0,79."
+]
+];
+var order=[],cur=0,ans=[],sel=-1,name="",running=false,exits=0,away=0,leftAt=0,lastOut=0,attempt=0,t0=0;
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+var $=function(id){return document.getElementById(id)};
+function norm(n){return n.trim().replace(/\s+/g," ")}
+var SES=(new URLSearchParams((location.hash||"").replace(/^#/,""))).get("s")||"";if(!/^[A-Za-z0-9]{6,24}$/.test(SES))SES="";
+var lastResult=null;
+$("conn").innerHTML=SES?'<span class="good">✓ Połączono z ekranem nauczyciela – wynik zostanie wysłany automatycznie.</span>':'<span class="wrong">Brak połączenia z nauczycielem – zeskanuj kod QR z ekranu w klasie.</span>';
+var API="https://script.google.com/macros/s/AKfycbztOLCMe2kysjvXU0TeJQAY1poZCJ5jqDruOevaZhcwzhLrjuIumjeMU3o9pIIIEiobqw/exec",TEST="pomiary_1";
+function verify(o){return new Promise(function(r){setTimeout(r,2500)}).then(function(){return fetch(API+"?s="+SES,{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){return (j.rows||[]).some(function(x){return x.ts===o.ts&&x.t===o.t})})}).catch(function(){return false})}
+function send(o){if(!SES)return Promise.resolve(false);o.n=name;o.a=attempt;o.ts=Date.now();o.s=SES;o.test=TEST;var b=JSON.stringify(o);
+return fetch(API,{method:"POST",body:b}).then(function(r){return r.json()}).then(function(j){return !!(j&&j.ok)}).catch(function(){return fetch(API,{method:"POST",mode:"no-cors",body:b}).then(function(){return verify(o)}).catch(function(){return false})})}
+function sendResult(){var el=$("sent");el.className="exits";el.textContent="Wysyłanie wyniku…";$("resend").classList.add("hidden");
+if(!SES){el.className="exits nz";el.textContent="Wynik nie został wysłany (brak połączenia z nauczycielem). Pokaż ten ekran nauczycielowi.";return}
+send(lastResult).then(function(ok){el.className="exits "+(ok?"z":"nz");el.textContent=ok?"✓ Wynik wysłany do nauczyciela":"Nie udało się wysłać wyniku. Sprawdź internet i spróbuj ponownie.";if(!ok)$("resend").classList.remove("hidden")})}
+$("resend").onclick=sendResult;
+$("name").addEventListener("input",function(){$("go").disabled=norm(this.value).length<3});
+$("go").onclick=start;$("again").onclick=function(){$("result").classList.add("hidden");$("start").classList.remove("hidden");window.scrollTo(0,0)};
+function start(){name=norm($("name").value);running=true;exits=0;away=0;leftAt=0;attempt++;t0=Date.now();order=shuffle(Q.map(function(q,i){return{q:i,o:shuffle([0,1,2,3])}}));cur=0;ans=[];
+$("start").classList.add("hidden");$("quiz").classList.remove("hidden");send({t:"start"});show()}
+function show(){var it=order[cur],q=Q[it.q];sel=-1;$("next").disabled=true;
+$("next").textContent=cur==order.length-1?"Zakończ test":"Dalej";
+$("count").textContent="Pytanie "+(cur+1)+" z "+order.length;$("bar").style.width=(cur/order.length*100)+"%";
+$("qtext").textContent=q[0];$("qtab").innerHTML=q[3]||"";var box=$("opts");box.innerHTML="";
+it.o.forEach(function(oi,k){var b=document.createElement("button");b.className="opt";b.textContent=String.fromCharCode(65+k)+". "+q[1][oi];
+b.onclick=function(){sel=oi;[].forEach.call(box.children,function(c){c.classList.remove("sel")});b.classList.add("sel");$("next").disabled=false};box.appendChild(b)});window.scrollTo(0,0)}
+$("next").onclick=function(){ans.push(sel);cur++;if(cur<order.length)show();else finish()};
+function finish(){running=false;$("warn").classList.add("hidden");var ok=0,html="";order.forEach(function(it,i){var q=Q[it.q],g=ans[i]===0;if(g)ok++;
+html+='<div class="item"><b>'+(i+1)+". "+q[0]+'</b>'+(q[3]||'')+(g?'<span class="good">Dobrze:</span> '+q[1][0]:'<span class="wrong">Twoja odpowiedź:</span> '+q[1][ans[i]]+'<br><span class="good">Poprawna:</span> '+q[1][0])+(q[2]?'<div class="expl">'+q[2]+'</div>':'')+'</div>'});
+var n=order.length,p=Math.round(ok/n*100),gr=p>=91?"bardzo dobry (5)":p>=75?"dobry (4)":p>=50?"dostateczny (3)":p>=30?"dopuszczający (2)":"niedostateczny (1)";
+var d=new Date();$("who").textContent=name+" · "+d.toLocaleDateString("pl-PL")+" "+d.toLocaleTimeString("pl-PL",{hour:"2-digit",minute:"2-digit"});
+$("score").textContent=ok+" / "+n+" ("+p+"%)";$("grade").textContent="Ocena: "+gr;$("review").innerHTML="<h3>Twoje odpowiedzi</h3>"+html;
+var ex=$("exits");ex.className="exits "+(exits?"nz":"z");ex.textContent=exits?"Wyjścia z testu: "+exits+" (łącznie poza testem: "+Math.round(away/1000)+" s)":"Wyjścia z testu: 0";
+var mins=Math.floor((Date.now()-t0)/60000),secs=Math.round((Date.now()-t0)/1000)%60;$("extra").textContent="Podejście nr "+attempt+" · czas rozwiązywania: "+mins+" min "+secs+" s";
+var wrong=[];order.forEach(function(it,i){if(ans[i]!==0)wrong.push(it.q+1)});
+lastResult={t:"end",ok:ok,of:n,p:p,g:gr,e:exits,aw:Math.round(away/1000),d:Math.round((Date.now()-t0)/1000),w:wrong};sendResult();
+$("quiz").classList.add("hidden");$("result").classList.remove("hidden");window.scrollTo(0,0)}
+function out(){if(!running||leftAt)return;var n=Date.now();if(n-lastOut<1500)return;lastOut=n;leftAt=n;exits++;send({t:"exit",e:exits})}
+function back(){if(!running||!leftAt)return;away+=Date.now()-leftAt;leftAt=0;var w=$("warn");w.textContent="Wykryto wyjście z testu ("+exits+"). Zostanie to pokazane w wyniku.";w.classList.remove("hidden");clearTimeout(w._t);w._t=setTimeout(function(){w.classList.add("hidden")},4000)}
+document.addEventListener("visibilitychange",function(){if(document.hidden)out();else back()});
+window.addEventListener("blur",out);window.addEventListener("focus",back);
+window.addEventListener("pagehide",out);
+window.addEventListener("beforeunload",function(e){if(running){e.preventDefault();e.returnValue=""}});
+</script>
+</body>
+</html>
