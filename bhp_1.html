@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test ELE.02 / ELE.05: BHP</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:#F4F1EA;color:#14213D;line-height:1.45}
+.wrap{max-width:640px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:24px;margin:8px 0 4px}
+.sub{color:#4A5468;font-size:15px;margin:0 0 20px}
+.card{background:#fff;border-radius:14px;padding:20px;box-shadow:0 1px 3px rgba(20,33,61,.12);border-top:6px solid #F2A541}
+label.f{display:block;font-weight:600;margin:0 0 6px}
+input[type=text]{width:100%;font-size:17px;padding:12px;border:2px solid #D9D3C4;border-radius:10px}
+button{font:inherit;cursor:pointer}
+.btn{display:block;width:100%;margin-top:16px;padding:14px;font-size:17px;font-weight:700;border:0;border-radius:12px;background:#14213D;color:#fff}
+.btn:disabled{background:#B8C0D0}
+.btn.sec{background:#fff;color:#14213D;border:2px solid #14213D}
+.prog{height:8px;background:#E3DED2;border-radius:4px;overflow:hidden;margin-bottom:8px}
+.prog div{height:100%;background:#F2A541;width:0}
+.count{font-size:14px;color:#4A5468;margin-bottom:12px}
+.q{font-size:19px;font-weight:700;margin:0 0 16px}
+.opt{display:block;width:100%;text-align:left;margin:0 0 10px;padding:14px;font-size:16px;border:2px solid #D9D3C4;border-radius:12px;background:#FBF9F4;color:#14213D}
+.opt.sel{border-color:#2B6CB0;background:#E3EAF3}
+.opt.ok{border-color:#1F6B3A;background:#E3F2E8}
+.opt.bad{border-color:#9B2C1F;background:#F8E4E1}
+.expl{margin-top:8px;padding:12px;border-left:5px solid #2B6CB0;background:#E3EAF3;border-radius:6px;font-size:15px}
+.score{font-size:44px;font-weight:800;margin:8px 0}
+.grade{font-size:20px;font-weight:700}
+.meta{color:#4A5468;font-size:14px}
+.rev{margin-top:20px}
+.rev .item{border-top:1px solid #E3DED2;padding:12px 0;font-size:15px}
+.rev .item b{display:block;margin-bottom:4px}
+.good{color:#1F6B3A;font-weight:700}.wrong{color:#9B2C1F;font-weight:700}
+.hidden{display:none}
+.t{border-collapse:collapse;margin:0 0 14px;font-size:13px;max-width:100%}.t th,.t td{border:1px solid #B8B1A0;padding:4px 5px;text-align:center}.t th{background:#F4F1EA}
+#qtab,.item{overflow-x:auto}.cap{font-size:13px;color:#4A5468;margin:0 0 6px}
+.warn{position:fixed;left:12px;right:12px;top:12px;z-index:9;background:#9B2C1F;color:#fff;padding:14px 16px;border-radius:12px;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.exits{margin:12px 0 4px;padding:12px;border-radius:10px;font-weight:700}
+.exits.z{background:#E3F2E8;color:#1F6B3A}.exits.nz{background:#F8E4E1;color:#9B2C1F}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>ELE.02 / ELE.05 – BHP</h1>
+<p class="sub">Test jednokrotnego wyboru · 40 pytań · BHP, ochrona przeciwporażeniowa, oględziny i konserwacja</p>
+
+<div id="start" class="card">
+<label class="f" for="name">Imię i nazwisko</label>
+<input id="name" type="text" autocomplete="name" placeholder="np. Jan Kowalski">
+<p class="meta">Każde pytanie ma jedną poprawną odpowiedź. Po zaznaczeniu odpowiedzi przejdź dalej przyciskiem „Dalej”. Na końcu zobaczysz wynik — pokaż go nauczycielowi.</p>
+<p class="meta"><b>Uwaga:</b> podczas testu nie wychodź z tej strony. Każde przełączenie na inną aplikację, kartę lub ekran główny jest liczone i widoczne w wyniku.</p>
+<p id="conn" class="meta"></p>
+<button id="go" class="btn" disabled>Rozpocznij test</button>
+</div>
+
+<div id="quiz" class="card hidden">
+<div class="prog"><div id="bar"></div></div>
+<div class="count" id="count"></div>
+<p class="q" id="qtext"></p><div id="qtab"></div>
+<div id="opts"></div>
+<button id="next" class="btn" disabled>Dalej</button>
+</div>
+
+<div id="result" class="card hidden">
+<div class="meta" id="who"></div>
+<div class="score" id="score"></div>
+<div class="grade" id="grade"></div>
+<div class="exits" id="exits"></div>
+<div class="meta" id="extra"></div>
+<div id="sent" class="exits hidden"></div>
+<button id="resend" class="btn sec hidden">Wyślij wynik ponownie</button>
+<button id="again" class="btn sec">Rozwiąż ponownie</button>
+<div class="rev" id="review"></div>
+</div>
+</div>
+<div id="warn" class="warn hidden"></div>
+
+<script>
+var Q=[
+[
+"Który skutek dla organizmu pracownika może spowodować utrzymywanie się mgły olejowej w słabo wentylowanym pomieszczeniu?",
+[
+"Podrażnienie skóry, oczu, gardła i płuc.",
+"Zmęczenie i obciążenie wzroku.",
+"Zakłócenia w układzie kostno-stawowym.",
+"Zaburzenia w układzie krążenia."
+],
+"Mgła olejowa podrażnia skórę, oczy, gardło i płuca."
+],
+[
+"Jaką minimalną liczbę osób należy zaangażować do pracy w warunkach szczególnego zagrożenia?",
+[
+"Dwie osoby",
+"Cztery osoby",
+"Jedna osoba",
+"Trzy osoby"
+],
+"Prace w warunkach szczególnego zagrożenia wykonuje co najmniej dwóch pracowników – jeden może udzielić pomocy drugiemu."
+],
+[
+"Którą z wymienionych czynności pracownik może wykonywać bez polecenia osób dozorujących pracę?",
+[
+"Gaszenie pożaru urządzenia elektrycznego.",
+"Wymianę izolatora na linii napowietrznej nn.",
+"Remont rozdzielnicy po ugaszeniu pożaru.",
+"Lokalizowanie uszkodzeń w linii kablowej nn."
+],
+"Gaszenie pożaru i ratowanie ludzi podejmuje się od razu, bez czekania na polecenie. Pozostałe prace wymagają polecenia."
+],
+[
+"Jakie czynności związane z eksploatacją instalacji elektrycznych powinny być realizowane jedynie na podstawie pisemnego zlecenia?",
+[
+"Eksploatacyjne, które mogą prowadzić do szczególnego zagrożenia dla życia i zdrowia ludzi",
+"Dotyczące zabezpieczania instalacji przed uszkodzeniem",
+"Eksploatacyjne, wskazane w instrukcjach stanowiskowych i realizowane przez uprawnione osoby",
+"Związane z ratowaniem życia i zdrowia ludzi"
+],
+"Pisemne polecenie jest wymagane dla prac stwarzających szczególne zagrożenie dla życia i zdrowia (np. przy urządzeniach pod napięciem)."
+],
+[
+"Jakie urządzenie gaśnicze powinno być użyte do gaszenia pożaru w rozdzielnicy elektrycznej, której nie można odłączyć od zasilania?",
+[
+"Gaśnicę proszkową.",
+"Hydronetkę.",
+"Tłumicę.",
+"Gaśnicę cieczy."
+],
+"Gaśnica proszkowa (lub śniegowa CO₂) nadaje się do urządzeń pod napięciem. Woda i piana przewodzą prąd."
+],
+[
+"Najtrudniejsze warunki gaszenia łuku elektrycznego występują w obwodzie o charakterze",
+[
+"indukcyjnym, przy przepływie prądu stałego.",
+"rezystancyjnym, przy przepływie prądu stałego.",
+"rezystancyjnym, przy przepływie prądu przemiennego.",
+"indukcyjnym, przy przepływie prądu sinusoidalnego."
+],
+"Prąd stały nie przechodzi przez zero, a indukcyjność podtrzymuje przepływ – łuk najtrudniej zgasić w obwodzie indukcyjnym DC."
+],
+[
+"Osoby zajmujące się naprawą instalacji elektrycznych w budynkach mieszkalnych powinny posiadać",
+[
+"uprawnienie potwierdzone odpowiednim świadectwem kwalifikacyjnym",
+"pisemne zezwolenie na pracę od kierownika robót",
+"zaświadczenie o przeszkoleniu wydane przez administratora budynku",
+"zaświadczenie o przeszkoleniu wystawione przez osobę mającą uprawnienia"
+],
+"Przy eksploatacji instalacji wymagane jest świadectwo kwalifikacyjne (uprawnienia SEP) w odpowiednim zakresie."
+],
+[
+"Prace przeprowadzane pod napięciem w instalacji domowej wymagają użycia narzędzi izolowanych o minimalnym poziomie napięcia izolacji",
+[
+"500 V",
+"120 V",
+"250 V",
+"1000 V"
+],
+"Narzędzia do prac w instalacjach niskiego napięcia muszą mieć izolację na co najmniej 500 V (narzędzia oznaczone 1000 V też spełniają wymóg)."
+],
+[
+"Przed przystąpieniem do wymiany uszkodzonej oprawy oświetleniowej w biurze nie jest konieczne",
+[
+"pisemne polecenie do wykonania prac",
+"zabezpieczenie przed przypadkowym włączeniem zasilania przez osoby nieuprawnione",
+"wyłączenie zasilania z instalacji",
+"oznaczenie i zabezpieczenie obszaru roboczego"
+],
+"Wymiana oprawy w biurze to prosta praca eksploatacyjna – wymaga wyłączenia i zabezpieczenia obwodu, ale nie pisemnego polecenia."
+],
+[
+"Jakie zadania związane z utrzymaniem instalacji elektrycznych zgodnie z przepisami BHP powinny być realizowane przez co najmniej dwuosobowy zespół?",
+[
+"Wykonywane na wysokości przekraczającej 2 m w sytuacjach, gdy konieczne jest zastosowanie środków ochrony indywidualnej przed upadkiem z wysokości",
+"Wykonywane w pobliżu urządzeń elektroenergetycznych wyłączonych z napięcia oraz uziemionych w widoczny sposób",
+"Przeprowadzane w wykopach o głębokości do 2 m podczas modernizacji lub konserwacji kabli",
+"Przeprowadzane regularnie przez upoważnione osoby w określonych lokalizacjach w czasie testów i pomiarów urządzeń znajdujących się pod napięciem"
+],
+"Prace na wysokości powyżej 2 m z użyciem środków chroniących przed upadkiem wykonuje się co najmniej w dwie osoby."
+],
+[
+"Które czynności powinien wykonać elektryk, posiadający uprawnienia do eksploatacji urządzeń i instalacji do 1 kV, przed wymianą uszkodzonego wyłącznika nadprądowego B16 w obwodzie gniazd wtyczkowych, aby nie pozbawić zasilania płyty grzewczej i piekarnika?",
+[
+"Wyłączyć wyłącznik różnicowoprądowy P312 B25A.",
+"Wyłączyć rozłącznik izolacyjny FR 304 32 A i wyłącznik nadprądowy S304 B16.",
+"Wyłączyć wszystkie wyłączniki nadprądowe.",
+"Wyłączyć wszystkie wyłączniki różnicowoprądowe."
+],
+"P312 B25A zasila tylko gałąź gniazd i oświetlenia, a płyty i piekarnika nie."
+],
+[
+"Jaki jest prawidłowy sposób postępowania w przypadku wykrycia uszkodzenia izolacji przewodu zasilającego?",
+[
+"Natychmiastowe odłączenie zasilania i wymiana przewodu.",
+"Zapewnienie dodatkowego uziemienia uszkodzonego przewodu.",
+"Kontynuowanie użytkowania do czasu planowanej konserwacji.",
+"Owinięcie uszkodzonego miejsca taśmą izolacyjną."
+],
+"Natychmiastowe odłączenie i wymiana przewodu usuwa zagrożenie porażeniem i pożarem."
+],
+[
+"Co należy zrobić z pękniętym gniazdem wtyczkowym wykrytym podczas konserwacji instalacji?",
+[
+"Wymienić je na nowe po wyłączeniu napięcia w obwodzie.",
+"Zakleić pęknięcie klejem na gorąco bez wyłączania napięcia.",
+"Pozostawić, jeżeli gniazdo nadal działa.",
+"Okleić pęknięcie taśmą izolacyjną."
+],
+"Uszkodzone gniazdo wymienia się na nowe w obwodzie bez napięcia."
+],
+[
+"Które czynności i w jakiej kolejności należy wykonać podczas wymiany uszkodzonego łącznika?",
+[
+"Odłączyć napięcie, sprawdzić brak napięcia, wymontować uszkodzony łącznik.",
+"Wymontować uszkodzony łącznik, odłączyć napięcie, sprawdzić ciągłość połączeń.",
+"Załączyć napięcie, sprawdzić ciągłość połączeń, wymontować uszkodzony łącznik.",
+"Odłączyć napięcie, wymontować uszkodzony łącznik, sprawdzić ciągłość połączeń."
+],
+"Wyłączenie, sprawdzenie braku napięcia, demontaż – w tej kolejności."
+],
+[
+"Które czynności i w jakiej kolejności należy wykonać przed pomiarem rezystancji izolacji przewodów obwodu oświetleniowego?",
+[
+"Odłączyć napięcie, sprawdzić brak napięcia, odłączyć odbiorniki od obwodu.",
+"Załączyć napięcie, odłączyć odbiorniki od obwodu, sprawdzić ciągłość połączeń.",
+"Odłączyć napięcie, odłączyć odbiorniki od obwodu, załączyć napięcie.",
+"Odłączyć odbiorniki od obwodu, załączyć napięcie, sprawdzić brak napięcia."
+],
+"Wyłączasz napięcie, sprawdzasz jego brak i dopiero odłączasz odbiorniki."
+],
+[
+"Które czynności należy wykonać po wyłączeniu zasilania, aby zgodnie z PN-HD 60364-6:2008 Instalacje elektryczne niskiego napięcia, przeprowadzić pomiar rezystancji izolacji przewodów?",
+[
+"Odłączyć odbiorniki oraz zapewnić skuteczną ochronę przed możliwością przypadkowego, ponownego załączenia napięcia zasilającego.",
+"Rozłączyć oprawy oświetleniowe, zewrzeć łączniki oświetlenia oraz zapewnić skuteczną ochronę przed możliwością przypadkowego, ponownego załączenia napięcia zasilającego.",
+"Zasilić badaną instalację napięciem stałym oraz zapewnić skuteczną ochronę przed możliwością przypadkowego, ponownego załączenia napięcia zasilającego.",
+"Odłączyć odbiorniki, zewrzeć łączniki oraz zapewnić skuteczną ochronę przed dotykiem bezpośrednim."
+],
+"Odłączasz odbiorniki i zabezpieczasz obwód przed ponownym załączeniem napięcia."
+],
+[
+"Którą czynność wykonuje się jako pierwszą, przygotowując miejsce pracy przy urządzeniu elektrycznym, które ma być wyłączone spod napięcia?",
+[
+"Wyłączenie napięcia i odłączenie urządzenia od zasilania.",
+"Uziemienie i zwarcie przewodów.",
+"Sprawdzenie braku napięcia.",
+"Wygrodzenie sąsiednich części pozostających pod napięciem."
+],
+"Najpierw wyłącza się napięcie i odłącza urządzenie od zasilania."
+],
+[
+"Przystępując do prac konserwacyjnych np. wymiany uszkodzonych elementów instalacji elektrycznej, należy w kolejności:",
+[
+"wyłączyć instalację spod napięcia, zabezpieczyć przed przypadkowym załączeniem, potwierdzić brak napięcia, oznakować miejsce prac.",
+"oznakować miejsce prac, zabezpieczyć przed przypadkowym załączeniem, wyłączyć instalację spod napięcia, potwierdzić brak napięcia.",
+"oznakować miejsce prac, zabezpieczyć przed przypadkowym załączeniem, potwierdzić brak napięcia, wyłączyć instalację spod napięcia.",
+"zabezpieczyć przed przypadkowym załączeniem, oznakować miejsce prac, wyłączyć instalację spod napięcia, potwierdzić brak napięcia."
+],
+"Wyłączenie, zabezpieczenie, sprawdzenie braku napięcia i oznakowanie – w tej kolejności."
+],
+[
+"Jakie jest prawidłowe postępowanie w przypadku podejrzenia obecności napięcia na obudowie urządzenia elektrycznego?",
+[
+"Natychmiastowe wyłączenie zasilania",
+"Podłączenie dodatkowego obciążenia",
+"Wymiana przewodów zasilających urządzenie",
+"Odłączenie uziemienia urządzenia"
+],
+"Napięcie na obudowie grozi porażeniem – trzeba natychmiast wyłączyć zasilanie, a dopiero potem szukać usterki."
+],
+[
+"Przygotowując się do wymiany uszkodzonego gniazda trójfazowego w systemie elektrycznym, po odłączeniu napięcia w obwodzie tego gniazda, należy przede wszystkim",
+[
+"zabezpieczyć obwód przed niezamierzonym włączeniem napięcia",
+"oznaczyć miejsce pracy",
+"rozłożyć dywanik elektroizolacyjny w obszarze roboczym",
+"poinformować dostawcę energii o zamiarze przeprowadzenia naprawy"
+],
+"Po wyłączeniu napięcia najważniejsze jest zabezpieczenie obwodu przed przypadkowym załączeniem (np. blokada, tabliczka)."
+],
+[
+"Co sprawdza się, naciskając przycisk „TEST” wyłącznika różnicowoprądowego?",
+[
+"Sprawność mechanizmu wyzwalającego wyłącznika.",
+"Wartość prądu różnicowego zadziałania.",
+"Ciągłość przewodu ochronnego w obwodzie.",
+"Czas zadziałania wyłącznika."
+],
+"TEST pokazuje tylko, czy mechanizm wyzwalający wyłącznika działa."
+],
+[
+"W jaki sposób należy wykonywać zalecane przez producenta okresowe sprawdzenie działania wyłącznika różnicowoprądowego?",
+[
+"Naciskając przycisk TEST na załączonym wyłączniku.",
+"Obserwując reakcję załączonego wyłącznika na odłączenie przewodu ochronnego w rozdzielnicy.",
+"Naciskając przycisk TEST na wyłączonym wyłączniku.",
+"Obserwując reakcję wyłączonego wyłącznika na zwarcie przewodów czynnych w obwodzie wyjściowym."
+],
+"TEST na załączonym wyłączniku wymusza prąd różnicowy i sprawdza zadziałanie."
+],
+[
+"Warunkiem samoczynnego odłączenia zasilania w układach typu TN jest zależność (U₀ – napięcie znamionowe w V; Ia – wartość prądu w A, zapewniająca bezzwłoczne, samoczynne zadziałanie urządzenia ochronnego; Zs – impedancja pętli zwarciowej w Ω)",
+[
+"U₀ ≥ Zs · Ia",
+"U₀ ≤ Zs · 2·Ia",
+"U₀ ≥ Zs · 2·Ia",
+"U₀ ≤ Zs · Ia"
+],
+"U₀ ≥ Zs · Ia, czyli prąd zwarciowy jest nie mniejszy od Ia."
+],
+[
+"Montaż gniazda wtykowego pozbawionego styku ochronnego oraz podłączenie do niego urządzenia elektrycznego klasy I ochronności może prowadzić do",
+[
+"zagrożenia porażeniem prądem elektrycznym",
+"zwarcia w obwodzie elektrycznym",
+"przeciążenia obwodu elektrycznego",
+"uszkodzenia podłączonego urządzenia elektrycznego"
+],
+"Urządzenie klasy I ma obudowę połączoną z PE. Bez styku ochronnego przy uszkodzeniu izolacji obudowa znajdzie się pod napięciem."
+],
+[
+"W instalacji domowej jako dodatkowy element zabezpieczający przed porażeniem prądem powinno się użyć wyłącznika różnicowoprądowego o wartościach prądu różnicowego",
+[
+"30 mA",
+"100 mA",
+"10 mA",
+"300 mA"
+],
+"Ochrona uzupełniająca wymaga RCD wysokoczułego: IΔn ≤ 30 mA."
+],
+[
+"Jaką klasę ochronności przypisuje się oprawie oświetleniowej, która nie ma zacisku ochronnego i jest zasilana ze źródła napięcia SELV?",
+[
+"III",
+"I",
+"0",
+"II"
+],
+"Klasa III – urządzenie zasilane bardzo niskim napięciem SELV/PELV, bez zacisku ochronnego."
+],
+[
+"Zgodnie z PN-IEC 60364-4-41:2000, maksymalny dozwolony czas wyłączenia w systemach typu TN przy napięciu zasilania 230 V wynosi",
+[
+"0,4 s",
+"0,1 s",
+"0,8 s",
+"0,2 s"
+],
+"W układzie TN przy U₀ = 230 V maksymalny czas samoczynnego wyłączenia w obwodach do 32 A wynosi 0,4 s."
+],
+[
+"Który z poniższych przewodów powinien być użyty do zasilania ruchomego odbiornika w II klasie ochronności z sieci jednofazowej?",
+[
+"H03VVH2-F 2×0,75",
+"H03VV-F 3×0,75",
+"H05VV-K 3×1,5",
+"H05VV-U 2×1,5"
+],
+"Odbiornik II klasy nie potrzebuje żyły PE, więc wystarczy przewód dwużyłowy; do lekkich odbiorników ruchomych – H03VVH2-F."
+],
+[
+"Podczas montażu instalacji elektrycznej w pomieszczeniach wilgotnych, należy zastosować gniazda wtykowe o minimalnym stopniu ochrony",
+[
+"IP44",
+"IP20",
+"IP33",
+"IP55"
+],
+"W pomieszczeniach wilgotnych stosuje się osprzęt bryzgoszczelny o stopniu ochrony co najmniej IP44."
+],
+[
+"Podłączenie odbiornika II klasy ochronności do gniazda z bolcem ochronnym skutkuje zadziałaniem wyłącznika różnicowoprądowego, natomiast podłączenie do innego gniazda w tym samym obwodzie nie wywołuje reakcji zabezpieczenia, a odbiornik działa normalnie. Jakiego rodzaju usterkę można stwierdzić w pierwszym gnieździe?",
+[
+"Zamieniony przewód ochronny z neutralnym",
+"Odłączony przewód ochronny",
+"Uszkodzona izolacja przewodu fazowego",
+"Zamieniony przewód fazowy z neutralnym"
+],
+"Odbiornik II klasy nie ma PE, więc zadziałanie RCD oznacza, że prąd neutralny płynie przewodem PE – w gnieździe zamieniono PE z N."
+],
+[
+"Do zakresu oględzin instalacji elektrycznych nie należy sprawdzenie",
+[
+"ciągłości przewodów ochronnych i neutralnych.",
+"stanu osłon chroniących przewody przed uszkodzeniami mechanicznymi.",
+"sposobu ochrony przed porażeniem prądem elektrycznym.",
+"stanu widocznych części przewodów, izolatorów i ich mocowania."
+],
+"Ciągłość przewodów PE i N sprawdza się pomiarem, a nie oglądaniem, więc nie należy do oględzin."
+],
+[
+"Którą z wymienionych czynności należy wykonać podczas oględzin instalacji elektrycznej?",
+[
+"Sprawdzić wizualnie osprzęt, zabezpieczenia i środki ochrony przeciwporażeniowej.",
+"Poprawić mocowanie przewodów w urządzeniach elektrycznych.",
+"Zmierzyć rezystancję izolacji przewodów.",
+"Wymienić wyłącznik różnicowoprądowy w rozdzielnicy."
+],
+"Oględziny polegają na wzrokowej ocenie osprzętu, zabezpieczeń i środków ochrony przeciwporażeniowej."
+],
+[
+"Zgodnie z polskim prawem budowlanym, instalacje elektryczne oraz piorunochronne w obiektach mieszkalnych powinny być poddawane okresowym badaniom",
+[
+"co najmniej raz na 5 lat",
+"raz na pół roku",
+"co najmniej raz na 10 lat",
+"raz na rok"
+],
+"Prawo budowlane wymaga sprawdzania instalacji elektrycznej i piorunochronnej co najmniej raz na 5 lat."
+],
+[
+"Jak często należy przeprowadzać konserwacje odbiorników w mieszkaniowej instalacji elektrycznej?",
+[
+"Zgodnie z instrukcją obsługi danego odbiornika.",
+"Każdorazowo w czasie badań okresowych instalacji.",
+"Przed każdorazowym uruchomieniem odbiornika.",
+"Co najmniej raz na dwa lata."
+],
+"O konserwacji odbiornika decyduje instrukcja jego producenta."
+],
+[
+"Która z wymienionych zasad nie musi być zawsze przestrzegana w czasie napraw i konserwacji instalacji elektrycznych o napięciu znamionowym do 1 kV?",
+[
+"Wszelkie prace można wykonywać tylko w obecności osoby asekurującej.",
+"Pod napięciem można wymieniać tylko bezpieczniki lub żarówki (świetlówki) o nieuszkodzonej oprawie.",
+"Bez wyłączenia napięcia wolno wykonywać pomiary i próby pod warunkiem zastosowania odpowiednich środków zabezpieczających.",
+"Wszelkie prace remontowe należy wykonywać po wyłączeniu napięcia."
+],
+"Obecność osoby asekurującej nie jest wymagana przy każdej pracy."
+],
+[
+"Od czego rozpoczyna się sprawdzanie odbiorcze nowo wykonanej instalacji elektrycznej?",
+[
+"Od oględzin, wykonywanych zwykle przed załączeniem instalacji pod napięcie.",
+"Od pomiaru impedancji pętli zwarcia.",
+"Od pomiaru rezystancji uziemienia.",
+"Od sprawdzenia wyłączników różnicowoprądowych przyciskiem TEST."
+],
+"Oględziny wykonuje się na początku, zwykle bez napięcia."
+],
+[
+"Podczas oględzin nowo wykonanej instalacji elektrycznej nie jest wymagane sprawdzenie",
+[
+"wartości natężenia oświetlenia na stanowiskach pracy.",
+"doboru i oznaczenia przewodów.",
+"doboru zabezpieczeń i aparatury.",
+"rozmieszczenia tablic ostrzegawczych i informacyjnych."
+],
+"Natężenie oświetlenia mierzy się luksomierzem, to nie jest element oględzin instalacji."
+],
+[
+"W zakres oględzin instalacji elektrycznej nie wchodzi",
+[
+"pomiar rezystancji uziemienia.",
+"sprawdzenie oznaczenia obwodów i zabezpieczeń.",
+"sprawdzenie poprawności oznaczenia przewodów neutralnych i ochronnych.",
+"ocena dostępu do urządzeń umożliwiającego ich wygodną obsługę i eksploatację."
+],
+"Pomiar rezystancji uziemienia wymaga miernika, więc nie wchodzi w zakres oględzin."
+],
+[
+"Kiedy należy wykonać sprawdzenie odbiorcze instalacji elektrycznej?",
+[
+"Przed przekazaniem do użytkowania instalacji nowej, rozbudowanej lub zmienionej.",
+"Co roku w czasie przeglądu budynku.",
+"Wyłącznie po awarii instalacji.",
+"Tylko na żądanie dostawcy energii."
+],
+"Odbiór wykonuje się przed użytkowaniem instalacji nowej lub zmienionej."
+],
+[
+"Który z wymienionych czynników wpływa na częstotliwość, z jaką powinno się przeprowadzać okresowe kontrole instalacji elektrycznej?",
+[
+"Warunki zewnętrzne, którym instalacja jest poddawana",
+"Liczba urządzeń zasilanych z tej instalacji",
+"Kształt budynku w przestrzeni",
+"Metoda montażu instalacji"
+],
+"O częstotliwości kontroli decydują warunki środowiskowe (wilgoć, wyziewy żrące, zagrożenie wybuchem itp.)."
+]
+];
+var order=[],cur=0,ans=[],sel=-1,name="",running=false,exits=0,away=0,leftAt=0,lastOut=0,attempt=0,t0=0;
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+var $=function(id){return document.getElementById(id)};
+function norm(n){return n.trim().replace(/\s+/g," ")}
+var SES=(new URLSearchParams((location.hash||"").replace(/^#/,""))).get("s")||"";if(!/^[A-Za-z0-9]{6,24}$/.test(SES))SES="";
+var lastResult=null;
+$("conn").innerHTML=SES?'<span class="good">✓ Połączono z ekranem nauczyciela – wynik zostanie wysłany automatycznie.</span>':'<span class="wrong">Brak połączenia z nauczycielem – zeskanuj kod QR z ekranu w klasie.</span>';
+var API="https://script.google.com/macros/s/AKfycbztOLCMe2kysjvXU0TeJQAY1poZCJ5jqDruOevaZhcwzhLrjuIumjeMU3o9pIIIEiobqw/exec",TEST="bhp_1";
+function verify(o){return new Promise(function(r){setTimeout(r,2500)}).then(function(){return fetch(API+"?s="+SES,{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){return (j.rows||[]).some(function(x){return x.ts===o.ts&&x.t===o.t})})}).catch(function(){return false})}
+function send(o){if(!SES)return Promise.resolve(false);o.n=name;o.a=attempt;o.ts=Date.now();o.s=SES;o.test=TEST;var b=JSON.stringify(o);
+return fetch(API,{method:"POST",body:b}).then(function(r){return r.json()}).then(function(j){return !!(j&&j.ok)}).catch(function(){return fetch(API,{method:"POST",mode:"no-cors",body:b}).then(function(){return verify(o)}).catch(function(){return false})})}
+function sendResult(){var el=$("sent");el.className="exits";el.textContent="Wysyłanie wyniku…";$("resend").classList.add("hidden");
+if(!SES){el.className="exits nz";el.textContent="Wynik nie został wysłany (brak połączenia z nauczycielem). Pokaż ten ekran nauczycielowi.";return}
+send(lastResult).then(function(ok){el.className="exits "+(ok?"z":"nz");el.textContent=ok?"✓ Wynik wysłany do nauczyciela":"Nie udało się wysłać wyniku. Sprawdź internet i spróbuj ponownie.";if(!ok)$("resend").classList.remove("hidden")})}
+$("resend").onclick=sendResult;
+$("name").addEventListener("input",function(){$("go").disabled=norm(this.value).length<3});
+$("go").onclick=start;$("again").onclick=function(){$("result").classList.add("hidden");$("start").classList.remove("hidden");window.scrollTo(0,0)};
+function start(){name=norm($("name").value);running=true;exits=0;away=0;leftAt=0;attempt++;t0=Date.now();order=shuffle(Q.map(function(q,i){return{q:i,o:shuffle([0,1,2,3])}}));cur=0;ans=[];
+$("start").classList.add("hidden");$("quiz").classList.remove("hidden");send({t:"start"});show()}
+function show(){var it=order[cur],q=Q[it.q];sel=-1;$("next").disabled=true;
+$("next").textContent=cur==order.length-1?"Zakończ test":"Dalej";
+$("count").textContent="Pytanie "+(cur+1)+" z "+order.length;$("bar").style.width=(cur/order.length*100)+"%";
+$("qtext").textContent=q[0];$("qtab").innerHTML=q[3]||"";var box=$("opts");box.innerHTML="";
+it.o.forEach(function(oi,k){var b=document.createElement("button");b.className="opt";b.textContent=String.fromCharCode(65+k)+". "+q[1][oi];
+b.onclick=function(){sel=oi;[].forEach.call(box.children,function(c){c.classList.remove("sel")});b.classList.add("sel");$("next").disabled=false};box.appendChild(b)});window.scrollTo(0,0)}
+$("next").onclick=function(){ans.push(sel);cur++;if(cur<order.length)show();else finish()};
+function finish(){running=false;$("warn").classList.add("hidden");var ok=0,html="";order.forEach(function(it,i){var q=Q[it.q],g=ans[i]===0;if(g)ok++;
+html+='<div class="item"><b>'+(i+1)+". "+q[0]+'</b>'+(q[3]||'')+(g?'<span class="good">Dobrze:</span> '+q[1][0]:'<span class="wrong">Twoja odpowiedź:</span> '+q[1][ans[i]]+'<br><span class="good">Poprawna:</span> '+q[1][0])+(q[2]?'<div class="expl">'+q[2]+'</div>':'')+'</div>'});
+var n=order.length,p=Math.round(ok/n*100),gr=p>=91?"bardzo dobry (5)":p>=75?"dobry (4)":p>=50?"dostateczny (3)":p>=30?"dopuszczający (2)":"niedostateczny (1)";
+var d=new Date();$("who").textContent=name+" · "+d.toLocaleDateString("pl-PL")+" "+d.toLocaleTimeString("pl-PL",{hour:"2-digit",minute:"2-digit"});
+$("score").textContent=ok+" / "+n+" ("+p+"%)";$("grade").textContent="Ocena: "+gr;$("review").innerHTML="<h3>Twoje odpowiedzi</h3>"+html;
+var ex=$("exits");ex.className="exits "+(exits?"nz":"z");ex.textContent=exits?"Wyjścia z testu: "+exits+" (łącznie poza testem: "+Math.round(away/1000)+" s)":"Wyjścia z testu: 0";
+var mins=Math.floor((Date.now()-t0)/60000),secs=Math.round((Date.now()-t0)/1000)%60;$("extra").textContent="Podejście nr "+attempt+" · czas rozwiązywania: "+mins+" min "+secs+" s";
+var wrong=[];order.forEach(function(it,i){if(ans[i]!==0)wrong.push(it.q+1)});
+lastResult={t:"end",ok:ok,of:n,p:p,g:gr,e:exits,aw:Math.round(away/1000),d:Math.round((Date.now()-t0)/1000),w:wrong};sendResult();
+$("quiz").classList.add("hidden");$("result").classList.remove("hidden");window.scrollTo(0,0)}
+function out(){if(!running||leftAt)return;var n=Date.now();if(n-lastOut<1500)return;lastOut=n;leftAt=n;exits++;send({t:"exit",e:exits})}
+function back(){if(!running||!leftAt)return;away+=Date.now()-leftAt;leftAt=0;var w=$("warn");w.textContent="Wykryto wyjście z testu ("+exits+"). Zostanie to pokazane w wyniku.";w.classList.remove("hidden");clearTimeout(w._t);w._t=setTimeout(function(){w.classList.add("hidden")},4000)}
+document.addEventListener("visibilitychange",function(){if(document.hidden)out();else back()});
+window.addEventListener("blur",out);window.addEventListener("focus",back);
+window.addEventListener("pagehide",out);
+window.addEventListener("beforeunload",function(e){if(running){e.preventDefault();e.returnValue=""}});
+</script>
+</body>
+</html>
