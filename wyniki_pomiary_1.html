@@ -2367,7 +2367,7 @@ var QTXT=["Do pomiaru wielkości elektrycznych o przebiegu stałym należy uży�
 var $=function(i){return document.getElementById(i)};
 function rnd(){var a="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",r="";var c=new Uint32Array(10);crypto.getRandomValues(c);for(var i=0;i<10;i++)r+=a[c[i]%32];return r}
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
-var SES=ls("pom1_ses")||rnd();ls("pom1_ses",SES);
+var SES=(location.hash.match(/s=([A-Za-z0-9]+)/)||[])[1]||ls("pom1_ses")||rnd();ls("pom1_ses",SES);
 var people={},seen={},es=null;
 function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function drawQR(){var link=TEST_URL+"#s="+SES;var q=qrcode(0,"M");q.addData(link);q.make();$("qr").innerHTML=q.createSvgTag({cellSize:6,margin:2,scalable:true});$("sescode").textContent="Sesja: "+SES}
@@ -2390,7 +2390,7 @@ $("hard").innerHTML=hard.length?hard.map(function(x){return"<li>"+esc(QTXT[x[0]-
 var API="https://script.google.com/macros/s/AKfycbztOLCMe2kysjvXU0TeJQAY1poZCJ5jqDruOevaZhcwzhLrjuIumjeMU3o9pIIIEiobqw/exec",nextRow=2,timer=null;
 function connect(){clearTimeout(timer);poll()}
 function poll(){var ses=SES;fetch(API+"?s="+ses+"&from="+nextRow,{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(ses!==SES)return;$("dot").className="dot on";$("status").textContent="Połączono z arkuszem – wyniki pojawiają się na bieżąco";if(j.next)nextRow=j.next;(j.rows||[]).forEach(function(o){handle(o,true)})}).catch(function(){$("dot").className="dot off";$("status").textContent="Brak połączenia z arkuszem – ponawiam…"}).then(function(){clearTimeout(timer);timer=setTimeout(poll,4000)})}
-$("newses").onclick=function(){if(!confirm("Rozpocząć nową sesję? Lista wyników zostanie wyczyszczona, a uczniowie muszą zeskanować nowy kod."))return;SES=rnd();ls("pom1_ses",SES);people={};seen={};nextRow=2;render();drawQR();connect()};
+$("newses").onclick=function(){if(!confirm("Rozpocząć nową sesję? Lista wyników zostanie wyczyszczona, a uczniowie muszą zeskanować nowy kod."))return;SES=rnd();try{history.replaceState(null,"",location.pathname)}catch(e){}ls("pom1_ses",SES);people={};seen={};nextRow=2;render();drawQR();connect()};
 $("hideqr").onclick=function(){var q=$("qr");var h=q.style.display==="none";q.style.display=h?"block":"none";this.textContent=h?"Ukryj kod QR":"Pokaż kod QR"};
 $("csv").onclick=function(){var rows=[["Uczen","Podejscie","Status","Punkty","Z","Procent","Ocena","Wyjscia","Czas poza testem [s]","Czas [s]","Bledne pytania"]];
 Object.keys(people).forEach(function(k){var p=people[k];rows.push([p.n,p.a,p.st==="d"?"zakonczyl":"pisze",p.ok==null?"":p.ok,p.of||"",p.p==null?"":p.p,p.g||"",p.e,p.aw||0,p.d||"",(p.w||[]).join(" ")])});
